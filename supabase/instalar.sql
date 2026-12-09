@@ -1,0 +1,487 @@
+-- Instalação completa do banco (fase 1). Gerado a partir de supabase/migrations e supabase/seed.sql.
+-- Cole tudo no SQL Editor do Supabase e clique em Run. Rodar só uma vez.
+
+-- ===== supabase/migrations/20261209000001_fase1_tarefas.sql =====
+-- Fase 1: equipe, áreas, residentes e tarefas com foto de evidência.
+--
+-- Princípios:
+--   * Cada colaborador tem login próprio (auth.users) e um perfil em public.perfis.
+--   * Execuções, evidências e conferências são somente inserção: ninguém edita nem apaga.
+--     Uma correção é sempre um novo registro.
+--   * Clientes não alteram tarefas diretamente: usam as funções registrar_execucao e
+--     conferir_tarefa, que validam permissão, estado e evidências.
+
+set check_function_bodies = off;
+
+-- ---------------------------------------------------------------------------
+-- Tipos
+-- ---------------------------------------------------------------------------
+create type public.papel as enum ('admin', 'supervisor', 'colaborador');
+create type public.turno as enum ('diurno', 'noturno');
+create type public.recorrencia as enum ('diaria', 'semanal', 'unica');
+create type public.exigencia_foto as enum ('nenhuma', 'uma', 'antes_depois');
+create type public.status_tarefa as enum ('pendente', 'realizada', 'nao_realizada', 'aprovada', 'devolvida');
+create type public.resultado_execucao as enum ('realizada', 'nao_realizada');
+create type public.decisao_conferencia as enum ('aprovada', 'devolvida');
+create type public.tipo_evidencia as enum ('unica', 'antes', 'depois');
+
+-- ---------------------------------------------------------------------------
+-- Cadastros
+-- ---------------------------------------------------------------------------
+create table public.areas (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null unique check (length(trim(nome)) > 0),
+  ativa boolean not null default true,
+  criado_em timestamptz not null default now()
+);
+
+create table public.perfis (
+  id uuid primary key references auth.users (id) on delete restrict,
+  nome text not null check (length(trim(nome)) > 0),
+  usuario text not null unique check (usuario ~ '^[a-z0-9._-]{3,40}$'),
+  papel public.papel not null default 'colaborador',
+  area_id uuid references public.areas (id),
+  turno public.turno,
+  ativo boolean not null default true,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+
+create table public.residentes (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null check (length(trim(nome)) > 0),
+  data_nascimento date,
+  quarto text,
+  grau_dependencia smallint check (grau_dependencia between 1 and 3),
+  alergias text,
+  responsavel_nome text,
+  responsavel_telefone text,
+  autoriza_foto boolean not null default false,
+  observacoes text,
+  ativo boolean not null default true,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- Modelos de tarefa (o que se repete) e tarefas (cada ocorrência no dia)
+-- ---------------------------------------------------------------------------
+create table public.modelos_tarefa (
+  id uuid primary key default gen_random_uuid(),
+  titulo text not null check (length(trim(titulo)) > 0),
+  instrucoes text,
+  area_id uuid not null references public.areas (id),
+  turno public.turno,
+  responsavel_id uuid references public.perfis (id),
+  residente_id uuid references public.residentes (id),
+  local text,
+  recorrencia public.recorrencia not null default 'diaria',
+  dias_semana smallint[] not null default '{}',
+  data_unica date,
+  horarios time[] not null check (cardinality(horarios) > 0),
+  tolerancia_min integer not null default 60 check (tolerancia_min between 0 and 1440),
+  exige_foto public.exigencia_foto not null default 'uma',
+  ativo boolean not null default true,
+  criado_por uuid references public.perfis (id),
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now(),
+  constraint dias_semana_validos check (dias_semana <@ array[0,1,2,3,4,5,6]::smallint[]),
+  constraint semanal_tem_dias check (recorrencia <> 'semanal' or cardinality(dias_semana) > 0),
+  constraint unica_tem_data check (recorrencia <> 'unica' or data_unica is not null)
+);
+
+create table public.tarefas (
+  id uuid primary key default gen_random_uuid(),
+  modelo_id uuid references public.modelos_tarefa (id),
+  titulo text not null,
+  instrucoes text,
+  area_id uuid not null references public.areas (id),
+  turno public.turno,
+  responsavel_id uuid references public.perfis (id),
+  residente_id uuid references public.residentes (id),
+  local text,
+  prazo timestamptz not null,
+  tolerancia_min integer not null default 60,
+  exige_foto public.exigencia_foto not null default 'uma',
+  status public.status_tarefa not null default 'pendente',
+  criado_por uuid references public.perfis (id),
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now(),
+  unique (modelo_id, prazo)
+);
+
+create index tarefas_prazo_idx on public.tarefas (prazo);
+create index tarefas_area_prazo_idx on public.tarefas (area_id, prazo);
+create index tarefas_status_idx on public.tarefas (status);
+
+-- Registros somente de inserção ---------------------------------------------
+create table public.execucoes (
+  id uuid primary key default gen_random_uuid(),
+  client_id uuid not null unique, -- gerado no celular; torna o envio offline idempotente
+  tarefa_id uuid not null references public.tarefas (id),
+  executado_por uuid not null references public.perfis (id),
+  resultado public.resultado_execucao not null,
+  observacao text,
+  executado_em timestamptz not null, -- hora informada pelo celular (pode ter sido offline)
+  registrado_em timestamptz not null default now(), -- hora em que chegou ao servidor
+  constraint motivo_obrigatorio check (resultado <> 'nao_realizada' or length(trim(coalesce(observacao, ''))) > 0)
+);
+create index execucoes_tarefa_idx on public.execucoes (tarefa_id);
+
+create table public.evidencias (
+  id uuid primary key default gen_random_uuid(),
+  execucao_id uuid not null references public.execucoes (id),
+  tarefa_id uuid not null references public.tarefas (id),
+  caminho text not null unique,
+  tipo public.tipo_evidencia not null default 'unica',
+  criado_em timestamptz not null default now()
+);
+create index evidencias_execucao_idx on public.evidencias (execucao_id);
+
+create table public.conferencias (
+  id uuid primary key default gen_random_uuid(),
+  tarefa_id uuid not null references public.tarefas (id),
+  execucao_id uuid not null references public.execucoes (id),
+  conferido_por uuid not null references public.perfis (id),
+  decisao public.decisao_conferencia not null,
+  comentario text,
+  criado_em timestamptz not null default now(),
+  constraint comentario_ao_devolver check (decisao <> 'devolvida' or length(trim(coalesce(comentario, ''))) > 0)
+);
+create index conferencias_tarefa_idx on public.conferencias (tarefa_id);
+
+-- ---------------------------------------------------------------------------
+-- Funções de apoio
+-- ---------------------------------------------------------------------------
+create or replace function public.tocar_atualizado_em() returns trigger
+language plpgsql as $$
+begin
+  new.atualizado_em := now();
+  return new;
+end $$;
+
+create trigger perfis_atualizado before update on public.perfis
+  for each row execute function public.tocar_atualizado_em();
+create trigger residentes_atualizado before update on public.residentes
+  for each row execute function public.tocar_atualizado_em();
+create trigger modelos_atualizado before update on public.modelos_tarefa
+  for each row execute function public.tocar_atualizado_em();
+create trigger tarefas_atualizado before update on public.tarefas
+  for each row execute function public.tocar_atualizado_em();
+
+-- Papel do usuário logado (null se não tiver perfil ativo).
+create or replace function public.meu_papel() returns public.papel
+language sql stable security definer set search_path = public as $$
+  select papel from public.perfis where id = auth.uid() and ativo
+$$;
+
+create or replace function public.eh_gestor() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.meu_papel() in ('admin', 'supervisor'), false)
+$$;
+
+create or replace function public.eh_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(public.meu_papel() = 'admin', false)
+$$;
+
+-- Um colaborador vê a tarefa se ela é dele, ou se é da sua área e do seu turno
+-- (ou sem turno) e não tem responsável definido. Gestores veem tudo.
+create or replace function public.pode_ver_tarefa(p_tarefa_id uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select case
+    when public.eh_gestor() then exists (select 1 from public.tarefas where id = p_tarefa_id)
+    else exists (
+      select 1
+      from public.tarefas t
+      join public.perfis p on p.id = auth.uid() and p.ativo
+      where t.id = p_tarefa_id
+        and (
+          t.responsavel_id = p.id
+          or (
+            t.responsavel_id is null
+            and t.area_id = p.area_id
+            and (t.turno is null or p.turno is null or t.turno = p.turno)
+          )
+        )
+    )
+  end
+$$;
+
+-- Converte o primeiro segmento de um caminho de arquivo em uuid, sem erro se inválido.
+create or replace function public.uuid_ou_nulo(p_texto text) returns uuid
+language plpgsql immutable as $$
+begin
+  return p_texto::uuid;
+exception when others then
+  return null;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Geração das tarefas do dia a partir dos modelos
+-- ---------------------------------------------------------------------------
+create or replace function public.gerar_tarefas(p_dia date) returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  v_qtd integer;
+begin
+  -- Chamado pelo agendador (sem usuário) ou por um gestor.
+  if auth.uid() is not null and not public.eh_gestor() then
+    raise exception 'Apenas gestores podem gerar tarefas' using errcode = '42501';
+  end if;
+
+  insert into public.tarefas (
+    modelo_id, titulo, instrucoes, area_id, turno, responsavel_id, residente_id, local,
+    prazo, tolerancia_min, exige_foto, criado_por
+  )
+  select
+    m.id, m.titulo, m.instrucoes, m.area_id, m.turno, m.responsavel_id, m.residente_id, m.local,
+    (p_dia + h) at time zone 'America/Sao_Paulo',
+    m.tolerancia_min, m.exige_foto, m.criado_por
+  from public.modelos_tarefa m
+  cross join lateral unnest(m.horarios) as h
+  left join public.residentes r on r.id = m.residente_id
+  where m.ativo
+    and (m.residente_id is null or r.ativo)
+    and case m.recorrencia
+      when 'diaria' then true
+      when 'semanal' then extract(dow from p_dia)::smallint = any (m.dias_semana)
+      when 'unica' then m.data_unica = p_dia
+    end
+  on conflict (modelo_id, prazo) do nothing;
+
+  get diagnostics v_qtd = row_count;
+  return v_qtd;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Registro de execução (chamado pelo celular, inclusive ao sincronizar offline)
+-- ---------------------------------------------------------------------------
+create or replace function public.registrar_execucao(
+  p_client_id uuid,
+  p_tarefa_id uuid,
+  p_resultado public.resultado_execucao,
+  p_observacao text,
+  p_fotos jsonb, -- [{"caminho": "<tarefa_id>/<arquivo>.jpg", "tipo": "unica|antes|depois"}]
+  p_executado_em timestamptz
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_existente uuid;
+  v_tarefa public.tarefas;
+  v_execucao_id uuid;
+  v_quando timestamptz;
+  v_foto jsonb;
+  v_qtd_fotos integer := coalesce(jsonb_array_length(p_fotos), 0);
+begin
+  if auth.uid() is null or public.meu_papel() is null then
+    raise exception 'Usuário sem perfil ativo' using errcode = '42501';
+  end if;
+
+  -- Reenvio do mesmo registro (sincronização repetida): devolve o que já existe.
+  select id into v_existente from public.execucoes where client_id = p_client_id;
+  if v_existente is not null then
+    return v_existente;
+  end if;
+
+  if not public.pode_ver_tarefa(p_tarefa_id) then
+    raise exception 'Tarefa não encontrada' using errcode = '42501';
+  end if;
+
+  select * into v_tarefa from public.tarefas where id = p_tarefa_id for update;
+
+  if v_tarefa.status not in ('pendente', 'devolvida') then
+    raise exception 'Esta tarefa já foi registrada' using errcode = 'P0001';
+  end if;
+
+  if p_resultado = 'realizada' then
+    if v_tarefa.exige_foto = 'uma' and v_qtd_fotos < 1 then
+      raise exception 'Esta tarefa exige uma foto' using errcode = 'P0001';
+    elsif v_tarefa.exige_foto = 'antes_depois' and v_qtd_fotos < 2 then
+      raise exception 'Esta tarefa exige foto de antes e depois' using errcode = 'P0001';
+    end if;
+  elsif length(trim(coalesce(p_observacao, ''))) = 0 then
+    raise exception 'Informe o motivo de não ter realizado' using errcode = 'P0001';
+  end if;
+
+  -- Hora do celular, limitada para não aceitar datas no futuro.
+  v_quando := least(coalesce(p_executado_em, now()), now() + interval '5 minutes');
+
+  insert into public.execucoes (client_id, tarefa_id, executado_por, resultado, observacao, executado_em)
+  values (p_client_id, p_tarefa_id, auth.uid(), p_resultado, nullif(trim(p_observacao), ''), v_quando)
+  returning id into v_execucao_id;
+
+  for v_foto in select * from jsonb_array_elements(coalesce(p_fotos, '[]'::jsonb)) loop
+    if split_part(v_foto ->> 'caminho', '/', 1) <> p_tarefa_id::text then
+      raise exception 'Foto não pertence a esta tarefa' using errcode = 'P0001';
+    end if;
+    insert into public.evidencias (execucao_id, tarefa_id, caminho, tipo)
+    values (v_execucao_id, p_tarefa_id, v_foto ->> 'caminho',
+            coalesce((v_foto ->> 'tipo')::public.tipo_evidencia, 'unica'));
+  end loop;
+
+  update public.tarefas set status = p_resultado::text::public.status_tarefa where id = p_tarefa_id;
+
+  return v_execucao_id;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Conferência pelo supervisor ou responsável técnico
+-- ---------------------------------------------------------------------------
+create or replace function public.conferir_tarefa(
+  p_tarefa_id uuid,
+  p_decisao public.decisao_conferencia,
+  p_comentario text
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_tarefa public.tarefas;
+  v_execucao_id uuid;
+  v_id uuid;
+begin
+  if not public.eh_gestor() then
+    raise exception 'Apenas supervisores e administradores conferem tarefas' using errcode = '42501';
+  end if;
+
+  select * into v_tarefa from public.tarefas where id = p_tarefa_id for update;
+  if v_tarefa.id is null then
+    raise exception 'Tarefa não encontrada' using errcode = 'P0001';
+  end if;
+  if v_tarefa.status not in ('realizada', 'nao_realizada') then
+    raise exception 'Só é possível conferir tarefas registradas' using errcode = 'P0001';
+  end if;
+  if p_decisao = 'devolvida' and length(trim(coalesce(p_comentario, ''))) = 0 then
+    raise exception 'Explique o motivo da devolução' using errcode = 'P0001';
+  end if;
+
+  select id into v_execucao_id from public.execucoes
+  where tarefa_id = p_tarefa_id order by registrado_em desc limit 1;
+
+  insert into public.conferencias (tarefa_id, execucao_id, conferido_por, decisao, comentario)
+  values (p_tarefa_id, v_execucao_id, auth.uid(), p_decisao, nullif(trim(p_comentario), ''))
+  returning id into v_id;
+
+  update public.tarefas set status = p_decisao::text::public.status_tarefa where id = p_tarefa_id;
+  return v_id;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Segurança: RLS
+-- ---------------------------------------------------------------------------
+alter table public.areas enable row level security;
+alter table public.perfis enable row level security;
+alter table public.residentes enable row level security;
+alter table public.modelos_tarefa enable row level security;
+alter table public.tarefas enable row level security;
+alter table public.execucoes enable row level security;
+alter table public.evidencias enable row level security;
+alter table public.conferencias enable row level security;
+
+create policy areas_ler on public.areas for select to authenticated
+  using (public.meu_papel() is not null);
+create policy areas_admin on public.areas for all to authenticated
+  using (public.eh_admin()) with check (public.eh_admin());
+
+create policy perfis_ler on public.perfis for select to authenticated
+  using (id = auth.uid() or public.eh_gestor());
+create policy perfis_admin on public.perfis for all to authenticated
+  using (public.eh_admin()) with check (public.eh_admin());
+
+create policy residentes_ler on public.residentes for select to authenticated
+  using (public.meu_papel() is not null);
+create policy residentes_gestor on public.residentes for all to authenticated
+  using (public.eh_gestor()) with check (public.eh_gestor());
+
+create policy modelos_gestor on public.modelos_tarefa for all to authenticated
+  using (public.eh_gestor()) with check (public.eh_gestor());
+
+create policy tarefas_ler on public.tarefas for select to authenticated
+  using (public.pode_ver_tarefa(id));
+-- Gestores podem criar tarefas avulsas; o status só muda pelas funções acima.
+create policy tarefas_criar on public.tarefas for insert to authenticated
+  with check (public.eh_gestor() and status = 'pendente');
+
+create policy execucoes_ler on public.execucoes for select to authenticated
+  using (public.pode_ver_tarefa(tarefa_id));
+create policy evidencias_ler on public.evidencias for select to authenticated
+  using (public.pode_ver_tarefa(tarefa_id));
+create policy conferencias_ler on public.conferencias for select to authenticated
+  using (public.pode_ver_tarefa(tarefa_id));
+-- Sem políticas de insert/update/delete em execucoes, evidencias e conferencias:
+-- só as funções registrar_execucao e conferir_tarefa gravam, e nada é apagado.
+
+-- Defesa extra: impede update/delete mesmo para quem ignora RLS por engano.
+create or replace function public.bloquear_alteracao() returns trigger
+language plpgsql as $$
+begin
+  raise exception 'Registros de % não podem ser alterados nem apagados', tg_table_name
+    using errcode = '42501';
+end $$;
+
+create trigger execucoes_imutaveis before update or delete on public.execucoes
+  for each row execute function public.bloquear_alteracao();
+create trigger evidencias_imutaveis before update or delete on public.evidencias
+  for each row execute function public.bloquear_alteracao();
+create trigger conferencias_imutaveis before update or delete on public.conferencias
+  for each row execute function public.bloquear_alteracao();
+
+-- Permissões das funções
+revoke execute on function public.gerar_tarefas(date) from public, anon;
+revoke execute on function public.registrar_execucao(uuid, uuid, public.resultado_execucao, text, jsonb, timestamptz) from public, anon;
+revoke execute on function public.conferir_tarefa(uuid, public.decisao_conferencia, text) from public, anon;
+grant execute on function public.gerar_tarefas(date) to authenticated;
+grant execute on function public.registrar_execucao(uuid, uuid, public.resultado_execucao, text, jsonb, timestamptz) to authenticated;
+grant execute on function public.conferir_tarefa(uuid, public.decisao_conferencia, text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Fotos: bucket privado, somente inserção
+-- ---------------------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('evidencias', 'evidencias', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+
+-- O primeiro segmento do caminho é o id da tarefa: <tarefa_id>/<client_id>-<n>.jpg
+create policy evidencias_enviar on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'evidencias'
+    and public.pode_ver_tarefa(public.uuid_ou_nulo(split_part(name, '/', 1)))
+  );
+create policy evidencias_ver on storage.objects for select to authenticated
+  using (
+    bucket_id = 'evidencias'
+    and public.pode_ver_tarefa(public.uuid_ou_nulo(split_part(name, '/', 1)))
+  );
+-- Sem update/delete: uma foto enviada não pode ser trocada nem apagada pelo app.
+
+-- ===== supabase/migrations/20261209000002_agendamento.sql =====
+-- Gera automaticamente as tarefas de hoje e de amanhã, todo dia às 00:05 (horário de Brasília).
+-- Requer a extensão pg_cron (disponível no Supabase em Database > Extensions).
+-- Gerar também o dia seguinte garante tarefas do turno da noite e cobre falhas pontuais;
+-- gerar_tarefas ignora o que já existe.
+
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron;
+    perform cron.schedule(
+      'gerar-tarefas-diarias',
+      '5 3 * * *', -- 03:05 UTC = 00:05 em America/Sao_Paulo
+      $job$
+        select public.gerar_tarefas((now() at time zone 'America/Sao_Paulo')::date);
+        select public.gerar_tarefas((now() at time zone 'America/Sao_Paulo')::date + 1);
+      $job$
+    );
+  else
+    raise notice 'pg_cron indisponível: agende public.gerar_tarefas manualmente.';
+  end if;
+end $$;
+
+-- ===== supabase/seed.sql =====
+-- Áreas iniciais da ILPI. Ajuste os nomes pela tela de administração.
+insert into public.areas (nome) values
+  ('Higiene e banho'),
+  ('Cozinha'),
+  ('Limpeza'),
+  ('Enfermagem'),
+  ('Lavanderia')
+on conflict (nome) do nothing;
