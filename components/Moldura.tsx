@@ -16,6 +16,7 @@ function itens(perfil: Perfil): ItemMenu[] {
     { href: "/prontuario", nome: "Saúde e prontuário" },
     { href: "/passagem", nome: "Passagem de plantão" },
     { href: "/cardapio", nome: "Cardápio" },
+    { href: "/nutricao", nome: "Nutrição" },
     { href: "/tarefas", nome: "Minhas tarefas" },
     { href: "/admin/modelos", nome: "Tarefas da rotina" },
     { href: "/admin/residentes", nome: "Residentes" },
@@ -51,6 +52,7 @@ export default function Moldura({ perfil, atual, children }: { perfil: Perfil; a
       { href: "/prontuario", nome: "Saúde" },
       { href: "/passagem", nome: "Plantão" },
       { href: "/cardapio", nome: "Cardápio" },
+      ...(perfil.nutricionista ? [{ href: "/nutricao", nome: "Nutrição" }] : []),
     ];
     return (
       <>

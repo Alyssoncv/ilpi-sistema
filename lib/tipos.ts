@@ -19,6 +19,8 @@ export interface Perfil {
   aprova_receitas?: boolean;
   /** Nutricionista: lança e publica o cardápio. */
   nutricionista?: boolean;
+  /** CRN, COREN etc., para assinar documentos. */
+  registro_profissional?: string | null;
 }
 
 export interface Tarefa {

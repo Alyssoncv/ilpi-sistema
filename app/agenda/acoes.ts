@@ -117,6 +117,8 @@ export async function salvarConsulta(f: FormData) {
   }
   const { data, error } = await sb.from("consultas").insert({ ...dados, criado_por: eu.id }).select("id").single();
   if (error) voltar(destino, "erro", error.message);
+  const pedido = opcional(f, "pedido_id");
+  if (pedido) await sb.rpc("resolver_pedido_exame", { p_pedido: pedido, p_consulta: data.id, p_dispensar: null });
   revalidatePath("/consultas");
   voltar(`/consultas/${data.id}`, "aviso", "Consulta agendada. As tarefas da equipe foram criadas.");
 }

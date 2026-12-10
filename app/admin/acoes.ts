@@ -67,6 +67,7 @@ export async function atualizarColaborador(f: FormData) {
       da_medicacao: f.get("da_medicacao") === "on",
       aprova_receitas: f.get("aprova_receitas") === "on",
       nutricionista: f.get("nutricionista") === "on",
+      registro_profissional: opcional(f, "registro_profissional"),
     })
     .eq("id", id);
   if (error) voltarCom("/admin/equipe", "erro", error.message);

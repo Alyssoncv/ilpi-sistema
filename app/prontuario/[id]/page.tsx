@@ -10,6 +10,7 @@ import { SINAIS, type Faixas, type TipoSinal } from "@/lib/prontuario";
 import { NOMES_RESULTADO, type ResultadoDose } from "@/lib/medicacao";
 import { dataHoraLocal } from "@/lib/tarefas";
 import { NOMES_TIPO_CONSULTA } from "@/lib/agenda";
+import { NOMES_CLASSIFICACAO, pontos, proximaMan, type Classificacao } from "@/lib/nutricao";
 import { salvarFaixas } from "../acoes";
 
 interface Sinal {
@@ -57,7 +58,7 @@ export default async function ProntuarioResidente({
   const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
   const sb = await supabaseServidor();
 
-  const [{ data: residente }, { data: sinaisBrutos }, { data: regs }, { data: faixasBrutas }, { data: doses }, { data: consultas }, { data: remedios }] =
+  const [{ data: residente }, { data: sinaisBrutos }, { data: regs }, { data: faixasBrutas }, { data: doses }, { data: consultas }, { data: remedios }, { data: mans }, { data: notasNutri }] =
     await Promise.all([
       sb.from("residentes").select("*").eq("id", id).maybeSingle(),
       sb
@@ -82,6 +83,8 @@ export default async function ProntuarioResidente({
         .or("resultado.neq.dado,previsto_em.is.null"),
       sb.from("consultas").select("id, data_hora, tipo, descricao, status").eq("residente_id", id).gte("data_hora", desde).order("data_hora"),
       sb.from("prescricoes").select("medicamento, apresentacao, dose, horarios, se_necessario").eq("residente_id", id).eq("status", "ativa"),
+      sb.from("avaliacoes_man").select("avaliado_em, classificacao, pontos_triagem, pontos_total, criado_em").eq("residente_id", id).order("avaliado_em", { ascending: false }),
+      sb.from("nutricao_registros").select("id, tipo, texto, criado_em").eq("residente_id", id).gte("criado_em", desde),
     ]);
   if (!residente) notFound();
 
@@ -108,6 +111,20 @@ export default async function ProntuarioResidente({
       tipo: "consulta" as const,
       texto: `${NOMES_TIPO_CONSULTA[c.tipo] ?? "Consulta"}: ${c.descricao}${c.status === "cancelada" ? " (cancelada)" : ""}`,
       href: `/consultas/${c.id}`,
+    })),
+    ...(mans ?? [])
+      .filter((m) => m.criado_em >= desde)
+      .map((m) => ({
+        quando: m.criado_em as string,
+        tipo: "consulta" as const,
+        texto: `MAN: ${NOMES_CLASSIFICACAO[m.classificacao as Classificacao]} (${m.pontos_total !== null ? `${pontos(m.pontos_total)} de 30` : `triagem ${pontos(m.pontos_triagem)} de 14`})`,
+        href: `/nutricao/${id}`,
+      })),
+    ...(notasNutri ?? []).map((n) => ({
+      quando: n.criado_em as string,
+      tipo: "consulta" as const,
+      texto: `Nutrição (${n.tipo === "estado" ? "estado do idoso" : "observação"}): ${String(n.texto).slice(0, 140)}`,
+      href: `/nutricao/${id}`,
     })),
   ].sort((a, b) => b.quando.localeCompare(a.quando));
 
@@ -163,6 +180,21 @@ export default async function ProntuarioResidente({
                 receitas
               </Link>
             )}
+          </p>
+          <p className="sm:col-span-2">
+            <span className="text-slate-500">Nutrição:</span>{" "}
+            {[
+              mans?.[0]
+                ? `${NOMES_CLASSIFICACAO[mans[0].classificacao as Classificacao]} na MAN de ${String(mans[0].avaliado_em).split("-").reverse().join("/")} (próxima ${proximaMan(mans[0].avaliado_em).split("-").reverse().join("/")})`
+                : "sem MAN",
+              residente.dieta_pastosa && "dieta pastosa",
+              residente.ajuda_alimentar && "precisa de ajuda para comer",
+            ]
+              .filter(Boolean)
+              .join(" · ")}{" "}
+            <Link href={`/nutricao/${id}`} className="text-teal-800 underline">
+              nutrição
+            </Link>
           </p>
           {perfil.papel === "admin" && (
             <Link href={`/admin/residentes/${id}`} className="text-teal-800 underline sm:col-span-2">

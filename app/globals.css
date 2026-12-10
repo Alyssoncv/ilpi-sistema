@@ -4,6 +4,8 @@
    Assim todas as telas ganham o tema escuro sem precisar de classes dark: em cada uma. */
 @custom-variant dark (&:where(.escuro, .escuro *));
 
+/* Só na tela: impressão (documentos em PDF) sai sempre clara. */
+@media screen {
 html.escuro {
   color-scheme: dark;
   --color-slate-50: oklch(12.9% 0.042 264.695);
@@ -84,6 +86,7 @@ html.escuro {
   --color-orange-900: oklch(95.4% 0.038 75.164);
   --color-orange-950: oklch(98% 0.016 73.684);
   --color-white: oklch(20.8% 0.042 265.755);
+}
 }
 
 :root {

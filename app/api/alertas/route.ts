@@ -34,9 +34,12 @@ export async function POST(req: Request) {
   // Cardápio da próxima semana não publicado (quarta a partir das 18h).
   const { data: cardapioBruto } = await sb.rpc("aviso_cardapio_pendente");
   const cardapio = (cardapioBruto ?? []) as { semana: string; perfil_id: string }[];
-  if (!lista.length && !saude.length && !cardapio.length) return Response.json({ tarefas: 0, saude: 0, enviados: 0 });
+  // MAN vencida: um aviso por dia para a nutricionista.
+  const { data: manBruto } = await sb.rpc("aviso_man_pendente");
+  const man = (manBruto ?? []) as { dia: string; qtd: number; perfil_id: string }[];
+  if (!lista.length && !saude.length && !cardapio.length && !man.length) return Response.json({ tarefas: 0, saude: 0, enviados: 0 });
 
-  const perfis = [...new Set([...lista.map((p) => p.perfil_id), ...saude.map((s) => s.perfil_id), ...cardapio.map((c) => c.perfil_id)])];
+  const perfis = [...new Set([...lista.map((p) => p.perfil_id), ...saude.map((s) => s.perfil_id), ...cardapio.map((c) => c.perfil_id), ...man.map((m) => m.perfil_id)])];
   const { data: inscricoes } = await sb.from("push_inscricoes").select("id, perfil_id, endpoint, p256dh, auth").in("perfil_id", perfis);
 
   let enviados = 0;
@@ -88,6 +91,24 @@ export async function POST(req: Request) {
       }
     }
   }
+  for (const item of man) {
+    const corpo = JSON.stringify({
+      titulo: "MAN vencida",
+      corpo: item.qtd === 1 ? "1 idoso está com a MAN vencida ou sem avaliação." : `${item.qtd} idosos estão com a MAN vencida ou sem avaliação.`,
+      url: "/nutricao",
+      tag: `man-${item.dia}`,
+    });
+    for (const i of (inscricoes ?? []).filter((x) => x.perfil_id === item.perfil_id)) {
+      try {
+        await webpush.sendNotification({ endpoint: i.endpoint, keys: { p256dh: i.p256dh, auth: i.auth } }, corpo, { TTL: 3600 * 12 });
+        enviados++;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) vencidas.push(i.id);
+      }
+    }
+  }
+  if (man.length) await sb.rpc("marcar_aviso_man", { p_dia: man[0].dia });
   for (const semana of new Set(cardapio.map((c) => c.semana))) await sb.rpc("marcar_aviso_cardapio", { p_semana: semana });
   if (saude.length) {
     await sb.rpc("marcar_alertas_saude", {
@@ -98,5 +119,5 @@ export async function POST(req: Request) {
   if (vencidas.length) await sb.from("push_inscricoes").delete().in("id", [...new Set(vencidas)]);
   const tarefas = [...new Set(lista.map((p) => p.tarefa_id))];
   if (tarefas.length) await sb.from("tarefas").update({ alerta_enviado_em: new Date().toISOString() }).in("id", tarefas);
-  return Response.json({ tarefas: tarefas.length, saude: saude.length, cardapio: cardapio.length, enviados });
+  return Response.json({ tarefas: tarefas.length, saude: saude.length, cardapio: cardapio.length, man: man.length, enviados });
 }

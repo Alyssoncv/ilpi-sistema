@@ -20,7 +20,12 @@ export function acessoMedicacao(p: Perfil) {
 }
 
 
-/** Prontuário completo: gestores, enfermeira e quem dá medicação. Os demais só registram. */
+/** Prontuário completo: gestores, enfermeira, quem dá medicação e a nutricionista. Os demais só registram. */
 export function veProntuario(p: Perfil): boolean {
-  return p.papel !== "colaborador" || acessoMedicacao(p).ver;
+  return p.papel !== "colaborador" || acessoMedicacao(p).ver || !!p.nutricionista;
+}
+
+/** Quem registra a parte de nutrição (MAN, receituário, pedido de exames). */
+export function podeRegistrarNutricao(p: Perfil): boolean {
+  return p.papel !== "colaborador" || !!p.nutricionista;
 }

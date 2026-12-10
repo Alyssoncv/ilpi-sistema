@@ -28,17 +28,21 @@ export default function FormConsulta({
   c,
   residentes,
   pessoas,
+  pedido,
 }: {
   c?: Consulta;
   residentes: Opcao[];
   pessoas: Opcao[];
+  /** Pedido de exame da nutrição que está sendo marcado. */
+  pedido?: { id: string; residente_id: string; descricao: string };
 }) {
   return (
     <form action={salvarConsulta} className="grid gap-3 sm:grid-cols-2">
       {c && <input type="hidden" name="id" value={c.id} />}
+      {pedido && <input type="hidden" name="pedido_id" value={pedido.id} />}
       <label>
         <span className="rotulo">Residente</span>
-        <select name="residente_id" className="campo" defaultValue={c?.residente_id} required>
+        <select name="residente_id" className="campo" defaultValue={c?.residente_id ?? pedido?.residente_id} required>
           <option value="">Escolha</option>
           {residentes.map((r) => (
             <option key={r.id} value={r.id}>
@@ -49,7 +53,7 @@ export default function FormConsulta({
       </label>
       <label>
         <span className="rotulo">Tipo</span>
-        <select name="tipo" className="campo" defaultValue={c?.tipo ?? "consulta"}>
+        <select name="tipo" className="campo" defaultValue={c?.tipo ?? (pedido ? "exame" : "consulta")}>
           {Object.entries(NOMES_TIPO_CONSULTA).map(([v, n]) => (
             <option key={v} value={v}>
               {n}
@@ -59,7 +63,7 @@ export default function FormConsulta({
       </label>
       <label>
         <span className="rotulo">O quê</span>
-        <input name="descricao" className="campo" defaultValue={c?.descricao} placeholder="Ex.: Cardiologista, Hemograma" required />
+        <input name="descricao" className="campo" defaultValue={c?.descricao ?? pedido?.descricao} placeholder="Ex.: Cardiologista, Hemograma" required />
       </label>
       <label>
         <span className="rotulo">Profissional (opcional)</span>

@@ -126,8 +126,15 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
                   </label>
                   <label className="flex min-h-10 items-center gap-2">
                     <input type="checkbox" name="nutricionista" defaultChecked={p.nutricionista} className="h-5 w-5" />
-                    Nutricionista (lança o cardápio)
+                    Nutricionista (cardápio e nutrição)
                   </label>
+                  <input
+                    name="registro_profissional"
+                    className="campo !w-48 !py-1.5"
+                    defaultValue={p.registro_profissional ?? ""}
+                    placeholder="CRN / COREN (opcional)"
+                    aria-label="Registro profissional"
+                  />
                 </div>
               </form>
               {p.id !== perfil.id && (
