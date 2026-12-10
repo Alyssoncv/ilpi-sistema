@@ -198,9 +198,14 @@ export default async function ProntuarioResidente({
           </p>
           <div className="flex flex-wrap gap-2 pt-1 sm:col-span-2">
             {podeEditarFicha(perfil) && (
-              <Link href={`/prontuario/${id}/ficha`} className="botao-secundario">
-                Ficha de admissão
-              </Link>
+              <>
+                <Link href={`/prontuario/${id}/ficha`} className="botao-secundario">
+                  Ficha de admissão
+                </Link>
+                <Link href={`/prontuario/${id}/pia`} className="botao-secundario">
+                  PIA
+                </Link>
+              </>
             )}
             <Link href={`/prontuario/${id}/dependencia`} className="botao-secundario">
               Grau de dependência

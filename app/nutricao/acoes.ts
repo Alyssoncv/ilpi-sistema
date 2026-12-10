@@ -158,6 +158,7 @@ export async function salvarInstituicao(f: FormData) {
       endereco: texto(f, "endereco") || null,
       telefone: texto(f, "telefone") || null,
       cnpj: texto(f, "cnpj") || null,
+      responsavel_tecnico: texto(f, "responsavel_tecnico") || null,
     })
     .eq("id", true);
   if (error) voltar("/admin/configuracoes", "erro", error.message);

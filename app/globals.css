@@ -203,3 +203,10 @@ button:not(:disabled):active { transform: scale(0.97); }
 /* Aviso flutuante ("Salvo", erro) */
 @keyframes entrar-aviso { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
 .aviso-flutuante { animation: entrar-aviso 0.2s ease-out; }
+
+/* Documentos impressos (PIA, receituário): fundo branco e faixas de título com cor. */
+@media print {
+  html, body { background: #fff !important; color: #0f172a !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @page { size: A4; margin: 12mm; }
+}

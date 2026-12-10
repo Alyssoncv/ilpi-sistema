@@ -80,6 +80,17 @@ begin
   end;
 end $$;
 
+-- 3d. Revisão do PIA: próxima precisa ser depois.
+insert into public.pia_revisoes (residente_id, revisado_em, motivo, proxima_revisao) values ('20000000-0000-0000-0000-000000000001', '2026-12-10', 'admissao', '2027-03-10');
+do $$
+begin
+  begin
+    insert into public.pia_revisoes (residente_id, revisado_em, proxima_revisao) values ('20000000-0000-0000-0000-000000000001', '2026-12-10', '2026-12-01');
+    raise exception 'aceitou próxima revisão no passado';
+  exception when check_violation then null;
+  end;
+end $$;
+
 -- 4. Cuidadora lê a avaliação (prontuário), mas não a ficha.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f2', false);
 do $$
@@ -92,7 +103,7 @@ begin
     raise exception 'cuidadora registrou Morse';
   exception when insufficient_privilege then null;
   end;
-  if exists (select 1 from public.residentes_ficha) or exists (select 1 from public.residentes_familiares) then
+  if exists (select 1 from public.residentes_ficha) or exists (select 1 from public.residentes_familiares) or exists (select 1 from public.pia_revisoes) then
     raise exception 'cuidadora viu a ficha';
   end if;
 end $$;

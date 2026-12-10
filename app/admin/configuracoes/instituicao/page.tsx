@@ -33,6 +33,10 @@ export default async function ConfigInstituicao({ searchParams }: { searchParams
               <span className="rotulo">CNPJ</span>
               <input name="cnpj" className="campo" defaultValue={inst.cnpj ?? ""} />
             </label>
+            <label className="sm:col-span-2">
+              <span className="rotulo">Responsável técnico (nome e registro)</span>
+              <input name="responsavel_tecnico" className="campo" defaultValue={inst.responsavel_tecnico ?? ""} placeholder="Ex.: Joana Silva, COREN-GO 123456" />
+            </label>
             <button className="botao sm:col-span-2">Salvar instituição</button>
           </form>
         ) : (

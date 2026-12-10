@@ -8,6 +8,7 @@ import { ADMINISTRA, AUXILIO, ESTADO_CIVIL, lerAnamnese, lerAtividades, PAGA_POR
 import { ABVDS, sugerirGrau } from "@/lib/dependencia";
 import { calcularMorse, ITENS_MORSE, MOTIVOS_MORSE, NOMES_RISCO } from "@/lib/morse";
 import { calcularBraden, ITENS_BRADEN, MOTIVOS_BRADEN, NOMES_RISCO_BRADEN } from "@/lib/braden";
+import { MOTIVOS_PIA, proximaRevisaoPia } from "@/lib/pia";
 
 function voltar(caminho: string, tipo: "aviso" | "erro", msg: string): never {
   redirect(`${caminho}${caminho.includes("?") ? "&" : "?"}${tipo}=${encodeURIComponent(msg)}`);
@@ -218,4 +219,28 @@ export async function salvarBraden(f: FormData) {
   revalidatePath(destino);
   revalidatePath(`/prontuario/${id}`);
   voltar(destino, "aviso", `Braden salva: ${r.pontos} pontos, ${NOMES_RISCO_BRADEN[r.risco].toLowerCase()}.`);
+}
+
+export async function registrarRevisaoPia(f: FormData) {
+  const eu = await exigirFicha();
+  const id = String(f.get("residente_id") ?? "");
+  if (!ID.test(id)) redirect("/prontuario");
+  const destino = `/prontuario/${id}/pia`;
+  const dataRev = String(f.get("revisado_em") ?? "");
+  const revisado = /^\d{4}-\d{2}-\d{2}$/.test(dataRev) ? dataRev : null;
+  if (!revisado) voltar(destino, "erro", "Informe a data da revisão.");
+  const motivo = String(f.get("motivo") ?? "");
+  const sb = await supabaseServidor();
+  const { error } = await sb.from("pia_revisoes").insert({
+    residente_id: id,
+    revisado_em: revisado,
+    motivo: MOTIVOS_PIA.some(([m]) => m === motivo) ? motivo : "trimestral",
+    proxima_revisao: proximaRevisaoPia(revisado),
+    participantes: String(f.get("participantes") ?? "").trim() || null,
+    observacao: String(f.get("observacao") ?? "").trim() || null,
+    registrado_por: eu.id,
+  });
+  if (error) voltar(destino, "erro", error.message);
+  revalidatePath(destino);
+  voltar(destino, "aviso", `Revisão registrada. Próxima até ${proximaRevisaoPia(revisado).split("-").reverse().join("/")}.`);
 }
