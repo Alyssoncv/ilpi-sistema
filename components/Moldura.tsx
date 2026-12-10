@@ -41,6 +41,7 @@ function grupos(perfil: Perfil, c: Contadores): GrupoMenu[] {
         { href: "/vacinas", nome: "Vacinação", icone: "vacinas" },
         ...(podeIndicadores(perfil) ? [{ href: "/indicadores", nome: "Indicadores RDC 502", icone: "indicadores" as const }] : []),
         { href: "/pais", nome: "PAIS", icone: "pais", tambem: ["/pais/editar"] },
+        { href: "/contingencia", nome: "Plano de contingência", icone: "contingencia", tambem: ["/contingencia/editar"] },
         { href: "/nutricao", nome: "Nutrição", icone: "nutricao" },
       ],
     },
@@ -117,6 +118,7 @@ export default async function Moldura({ perfil, atual, children }: { perfil: Per
       ...(med.aprovar ? [{ href: "/receitas", nome: "Receitas" }, { href: "/estoque", nome: "Estoque" }, { href: "/vacinas", nome: "Vacinas" }, { href: "/indicadores", nome: "Indicadores" }, { href: "/pais", nome: "PAIS" }] : []),
       { href: "/prontuario", nome: "Saúde" },
       { href: "/passagem", nome: "Plantão" },
+      { href: "/contingencia", nome: "Emergência" },
       { href: "/cardapio", nome: "Cardápio" },
       ...(perfil.nutricionista ? [{ href: "/nutricao", nome: "Nutrição" }] : []),
     ];
