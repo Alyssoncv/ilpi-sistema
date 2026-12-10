@@ -46,7 +46,10 @@ export async function POST(req: Request) {
   // Indicadores RDC 502: evento sentinela (na hora) e mês sem fechar (dias 1 e 8), para a enfermeira RT e o admin.
   const { data: indBruto } = await sb.rpc("alertas_indicadores_pendentes");
   const indicadores = (indBruto ?? []) as typeof cuidadosSo;
-  const cuidados = [...cuidadosSo, ...indicadores];
+  // Documentos da ILPI: vence em 30 dias ou venceu.
+  const { data: docBruto } = await sb.rpc("alertas_documentos_pendentes");
+  const documentos = (docBruto ?? []) as typeof cuidadosSo;
+  const cuidados = [...cuidadosSo, ...indicadores, ...documentos];
   if (!lista.length && !saude.length && !cardapio.length && !man.length && !estoque.length && !cuidados.length) return Response.json({ tarefas: 0, saude: 0, enviados: 0 });
 
   const perfis = [...new Set([...lista.map((p) => p.perfil_id), ...saude.map((s) => s.perfil_id), ...cardapio.map((c) => c.perfil_id), ...man.map((m) => m.perfil_id), ...estoque.map((e) => e.perfil_id), ...cuidados.map((c) => c.perfil_id)])];
@@ -144,6 +147,7 @@ export async function POST(req: Request) {
     }
   }
   if (cuidadosSo.length) await sb.rpc("marcar_alertas_cuidados", { p_chaves: [...new Set(cuidadosSo.map((c) => c.chave))] });
+  if (documentos.length) await sb.rpc("marcar_alertas_documentos", { p_chaves: [...new Set(documentos.map((c) => c.chave))] });
   if (indicadores.length) await sb.rpc("marcar_alertas_indicadores", { p_chaves: [...new Set(indicadores.map((c) => c.chave))] });
   if (man.length) await sb.rpc("marcar_aviso_man", { p_dia: man[0].dia });
   for (const semana of new Set(cardapio.map((c) => c.semana))) await sb.rpc("marcar_aviso_cardapio", { p_semana: semana });

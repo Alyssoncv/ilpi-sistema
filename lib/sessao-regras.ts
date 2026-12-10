@@ -39,3 +39,8 @@ export function podeEditarFicha(p: Perfil): boolean {
 export function podeIndicadores(p: Perfil): boolean {
   return p.papel === "admin" || !!p.aprova_receitas;
 }
+
+/** Documentos da ILPI: RT e administrador sempre; os demais só se a RT liberar. */
+export function podeVerDocumentos(p: Perfil): boolean {
+  return podeIndicadores(p) || !!p.ve_documentos;
+}

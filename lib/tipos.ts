@@ -21,6 +21,8 @@ export interface Perfil {
   nutricionista?: boolean;
   /** CRN, COREN etc., para assinar documentos. */
   registro_profissional?: string | null;
+  /** Liberado pela RT para ver os documentos da ILPI. */
+  ve_documentos?: boolean;
 }
 
 export interface Tarefa {

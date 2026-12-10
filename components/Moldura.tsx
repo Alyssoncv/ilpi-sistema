@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { acessoMedicacao, podeIndicadores } from "@/lib/sessao-regras";
+import { acessoMedicacao, podeIndicadores, podeVerDocumentos } from "@/lib/sessao-regras";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { limitesDoDia, diaLocal, situacao } from "@/lib/tarefas";
 import type { Perfil } from "@/lib/tipos";
@@ -42,6 +42,7 @@ function grupos(perfil: Perfil, c: Contadores): GrupoMenu[] {
         ...(podeIndicadores(perfil) ? [{ href: "/indicadores", nome: "Indicadores RDC 502", icone: "indicadores" as const }] : []),
         { href: "/pais", nome: "PAIS", icone: "pais", tambem: ["/pais/editar"] },
         { href: "/contingencia", nome: "Plano de contingência", icone: "contingencia", tambem: ["/contingencia/editar"] },
+        ...(podeVerDocumentos(perfil) ? [{ href: "/documentos", nome: "Documentos da ILPI", icone: "documentos" as const }] : []),
         { href: "/nutricao", nome: "Nutrição", icone: "nutricao" },
       ],
     },
@@ -119,6 +120,7 @@ export default async function Moldura({ perfil, atual, children }: { perfil: Per
       { href: "/prontuario", nome: "Saúde" },
       { href: "/passagem", nome: "Plantão" },
       { href: "/contingencia", nome: "Emergência" },
+      ...(podeVerDocumentos(perfil) ? [{ href: "/documentos", nome: "Documentos" }] : []),
       { href: "/cardapio", nome: "Cardápio" },
       ...(perfil.nutricionista ? [{ href: "/nutricao", nome: "Nutrição" }] : []),
     ];
