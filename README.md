@@ -50,6 +50,7 @@ npm run test:db    # aplica as migrações num Postgres temporário e testa regr
 
 - `supabase/migrations/`: banco, regras de acesso e funções (`gerar_tarefas`, `registrar_execucao`, `conferir_tarefa`).
 - `supabase/tests/`: testes SQL das regras.
+- `app/cardapio`: cardápio semanal da nutricionista (envio do PDF, conferência, publicação). Ao publicar, `publicar_cardapio` cria as tarefas da cozinha, de ajuda na refeição e de véspera. `lib/cardapio.ts` lê a tabela do PDF feito no Excel.
 - `app/tarefas`: tela do colaborador. `app/painel`: supervisor. `app/admin`: cadastros.
 - `lib/offline/`: fila de registros no celular e envio ao Supabase.
 - `public/sw.js`: service worker que guarda o app para uso sem internet.

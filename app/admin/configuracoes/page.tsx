@@ -5,14 +5,17 @@ import { lerConfig } from "@/app/agenda/dados";
 import { exigirPerfil } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { DIAS_SEMANA } from "@/lib/tarefas";
+import { salvarConfigCozinha } from "@/app/cardapio/acoes";
+import { REFEICOES } from "@/lib/cardapio";
 
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ aviso?: string; erro?: string }> }) {
   const perfil = await exigirPerfil(["admin"]);
   const sp = await searchParams;
   const sb = await supabaseServidor();
-  const [cfg, { data: areas }] = await Promise.all([
+  const [cfg, { data: areas }, { data: cozinha }] = await Promise.all([
     lerConfig(),
     sb.from("areas").select("id, nome").eq("ativa", true).order("nome"),
+    sb.from("config_cozinha").select("*").maybeSingle(),
   ]);
   const OpcoesArea = () => (
     <>
@@ -27,7 +30,7 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
   return (
     <Moldura perfil={perfil} atual="/admin/configuracoes">
       <main className="mx-auto max-w-3xl space-y-4 p-4 pb-16">
-        <h1 className="text-xl font-bold">Configurações da agenda</h1>
+        <h1 className="text-xl font-bold">Configurações</h1>
         <Avisos {...sp} />
         <form action={salvarConfigAgenda} className="cartao grid gap-4 sm:grid-cols-2">
           <h2 className="font-bold sm:col-span-2">Visitas</h2>
@@ -80,6 +83,40 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           </label>
           <button className="botao sm:col-span-2">Salvar</button>
         </form>
+
+        {cozinha && (
+          <form action={salvarConfigCozinha} className="cartao grid gap-4 sm:grid-cols-2">
+            <h2 className="font-bold sm:col-span-2">Cozinha e cardápio</h2>
+            <label>
+              <span className="rotulo">Área da cozinha (recebe as refeições e a véspera)</span>
+              <select name="area_cozinha_id" className="campo" defaultValue={cozinha.area_cozinha_id ?? ""}>
+                <OpcoesArea />
+              </select>
+            </label>
+            <label>
+              <span className="rotulo">Área que ajuda os idosos a comer</span>
+              <select name="area_ajuda_id" className="campo" defaultValue={cozinha.area_ajuda_id ?? ""}>
+                <OpcoesArea />
+              </select>
+            </label>
+            <div className="grid grid-cols-2 gap-3 sm:col-span-2 sm:grid-cols-4">
+              {REFEICOES.map((r) => (
+                <label key={r.id}>
+                  <span className="rotulo">{r.nome}</span>
+                  <input type="time" name={`h_${r.id}`} className="campo" defaultValue={String(cozinha[`h_${r.id}`] ?? r.padrao).slice(0, 5)} />
+                </label>
+              ))}
+              <label>
+                <span className="rotulo">Tarefas de véspera</span>
+                <input type="time" name="h_vespera" className="campo" defaultValue={String(cozinha.h_vespera ?? "14:00").slice(0, 5)} />
+              </label>
+            </div>
+            <p className="text-xs text-slate-500 sm:col-span-2">
+              Ao salvar, as tarefas ainda não feitas dos cardápios publicados passam a usar estes horários e áreas.
+            </p>
+            <button className="botao sm:col-span-2">Salvar cozinha</button>
+          </form>
+        )}
       </main>
     </Moldura>
   );

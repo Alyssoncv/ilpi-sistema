@@ -17,6 +17,8 @@ export interface Perfil {
   da_medicacao?: boolean;
   /** Enfermeira: aprova receitas e confere medicação. */
   aprova_receitas?: boolean;
+  /** Nutricionista: lança e publica o cardápio. */
+  nutricionista?: boolean;
 }
 
 export interface Tarefa {

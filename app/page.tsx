@@ -3,5 +3,5 @@ import { exigirPerfil } from "@/lib/sessao";
 
 export default async function Inicio() {
   const perfil = await exigirPerfil();
-  redirect(perfil.papel === "colaborador" ? "/tarefas" : "/painel");
+  redirect(perfil.papel !== "colaborador" ? "/painel" : perfil.nutricionista ? "/cardapio" : "/tarefas");
 }

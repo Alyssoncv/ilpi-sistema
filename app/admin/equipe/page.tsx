@@ -124,6 +124,10 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
                     <input type="checkbox" name="aprova_receitas" defaultChecked={p.aprova_receitas} className="h-5 w-5" />
                     Aprova receitas (enfermeira)
                   </label>
+                  <label className="flex min-h-10 items-center gap-2">
+                    <input type="checkbox" name="nutricionista" defaultChecked={p.nutricionista} className="h-5 w-5" />
+                    Nutricionista (lança o cardápio)
+                  </label>
                 </div>
               </form>
               {p.id !== perfil.id && (

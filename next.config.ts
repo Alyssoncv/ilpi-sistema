@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Leitura do PDF do cardápio: carregado direto do node_modules no servidor.
+  serverExternalPackages: ["unpdf"],
   async headers() {
     return [
       {

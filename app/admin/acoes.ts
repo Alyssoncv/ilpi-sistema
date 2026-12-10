@@ -66,6 +66,7 @@ export async function atualizarColaborador(f: FormData) {
       turno: opcional(f, "turno"),
       da_medicacao: f.get("da_medicacao") === "on",
       aprova_receitas: f.get("aprova_receitas") === "on",
+      nutricionista: f.get("nutricionista") === "on",
     })
     .eq("id", id);
   if (error) voltarCom("/admin/equipe", "erro", error.message);
@@ -133,7 +134,6 @@ export async function salvarResidente(f: FormData) {
     autoriza_foto: f.get("autoriza_foto") === "on",
     observacoes: opcional(f, "observacoes"),
     ativo: id ? f.get("ativo") === "on" : true,
-    alertar: f.get("alertar") === "on",
   };
   if (!dados.nome) voltarCom(id ? `/admin/residentes/${id}` : "/admin/residentes", "erro", "Informe o nome.");
   const sb = await supabaseServidor();
@@ -180,6 +180,7 @@ export async function salvarModelo(f: FormData) {
     horarios,
     tolerancia_min: Number(texto(f, "tolerancia_min") || 60),
     exige_foto: texto(f, "exige_foto"),
+    alertar: f.get("alertar") === "on",
     ativo: id ? f.get("ativo") === "on" : true,
   };
   if (!base.titulo || !base.area_id) voltarCom(destino, "erro", "Informe o título e a área.");
