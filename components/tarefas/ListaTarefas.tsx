@@ -182,7 +182,7 @@ export default function ListaTarefas({ perfil }: { perfil: Perfil }) {
         {!online && <p className="font-semibold">Sem internet. Pode continuar registrando: tudo fica guardado no celular.</p>}
         {aguardando > 0 && (
           <p>
-            {aguardando} registro(s) aguardando envio.{" "}
+            {aguardando === 1 ? "1 registro aguardando envio." : `${aguardando} registros aguardando envio.`}{" "}
             {online && (
               <button className="font-semibold underline" onClick={sincronizar}>
                 Enviar agora

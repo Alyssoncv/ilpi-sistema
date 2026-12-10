@@ -3,7 +3,7 @@ import Moldura from "@/components/Moldura";
 import { NOMES_TIPO_CONSULTA } from "@/lib/agenda";
 import { exigirPerfil, GESTORES } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
-import { diaLocal, horaLocal, limitesDoDia } from "@/lib/tarefas";
+import { diaLocal, horaLocal, limitesDoDia, primeiraMaiuscula } from "@/lib/tarefas";
 
 interface Item {
   quando: string;
@@ -81,12 +81,14 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
         </div>
         {dias.map((dia) => {
           const doDia = itens.filter((i) => diaLocal(new Date(i.quando)) === dia);
-          const titulo = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }).format(
-            new Date(`${dia}T12:00:00-03:00`),
+          const titulo = primeiraMaiuscula(
+            new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit" }).format(
+              new Date(`${dia}T12:00:00-03:00`),
+            ),
           );
           return (
             <section key={dia} className="space-y-2">
-              <h2 className="font-bold capitalize">{titulo}</h2>
+              <h2 className="font-bold">{titulo}</h2>
               {doDia.length === 0 ? (
                 <p className="text-sm text-slate-500">Nada agendado.</p>
               ) : (

@@ -59,6 +59,11 @@ export function horaLocal(iso: string): string {
   );
 }
 
+/** "quarta-feira, 9 de dezembro" -> "Quarta-feira, 9 de dezembro" (só a primeira letra). */
+export function primeiraMaiuscula(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 export function dataHoraLocal(iso: string): string {
   return new Intl.DateTimeFormat("pt-BR", {
     timeZone: FUSO,

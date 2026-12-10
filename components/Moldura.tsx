@@ -39,10 +39,23 @@ export default function Moldura({ perfil, atual, children }: { perfil: Perfil; a
     return (
       <>
         <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2">
             <span className="font-bold text-teal-800">ILPI</span>
-            <span className="truncate text-sm text-slate-600">{perfil.nome}</span>
-            {rodape}
+            <details className="relative">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg px-2 text-sm text-slate-700 [&::-webkit-details-marker]:hidden">
+                <span className="max-w-48 truncate">{perfil.nome}</span>
+                <span aria-hidden="true" className="text-slate-400">▾</span>
+              </summary>
+              <div className="absolute right-0 mt-1 w-56 space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+                <div>
+                  <p className="mb-1 text-xs font-medium text-slate-500">Aparência</p>
+                  <BotaoTema />
+                </div>
+                <div className="border-t border-slate-100 pt-2 text-sm">
+                  <BotaoSair />
+                </div>
+              </div>
+            </details>
           </div>
         </header>
         {children}

@@ -101,37 +101,49 @@ export default function AtivarAlertas({ perfilId }: { perfilId: string }) {
 
   if (estado === "carregando" || estado === "sem_suporte") return null;
 
+  if (estado === "ligado") {
+    return (
+      <p className="flex items-center justify-between gap-3 px-1 text-xs text-slate-500">
+        <span>Alertas ligados neste celular.</span>
+        <button className="min-h-8 underline" onClick={desativar} disabled={ocupado}>
+          Desligar
+        </button>
+      </p>
+    );
+  }
+
   return (
-    <div className="cartao space-y-2 text-sm">
-      {estado === "ligado" && (
-        <div className="flex items-center justify-between gap-3">
-          <p>🔔 Alertas ligados neste celular.</p>
-          <button className="text-xs underline" onClick={desativar} disabled={ocupado}>
-            Desligar
-          </button>
-        </div>
-      )}
+    <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
       {estado === "desligado" && (
         <div className="flex items-center justify-between gap-3">
-          <p>Receba um aviso no celular na hora das tarefas com alerta (ex.: preparar residente para visita).</p>
-          <button className="botao shrink-0" onClick={ativar} disabled={ocupado}>
-            {ocupado ? "Ativando..." : "Ativar alertas"}
+          <span>Receber aviso das tarefas no celular</span>
+          <button
+            className="min-h-10 shrink-0 rounded-lg bg-teal-700 px-3 text-sm font-semibold text-white disabled:opacity-50"
+            onClick={ativar}
+            disabled={ocupado}
+          >
+            {ocupado ? "Ativando..." : "Ativar"}
           </button>
         </div>
       )}
       {estado === "bloqueado" && (
-        <p>
-          As notificações deste site estão bloqueadas no celular. Libere em: configurações do navegador → Notificações →
-          permitir para este site. Depois recarregue a página.
-        </p>
+        <details>
+          <summary className="cursor-pointer py-1">Alertas bloqueados neste celular. Como liberar</summary>
+          <p className="mt-1 text-slate-600">
+            Nas configurações do navegador, abra Notificações e permita este site. Depois recarregue a página.
+          </p>
+        </details>
       )}
       {estado === "iphone_instalar" && (
-        <p>
-          No iPhone, para receber alertas: toque em Compartilhar → &quot;Adicionar à Tela de Início&quot;, abra o app pelo
-          ícone e ative os alertas aqui (precisa de iOS 16.4 ou mais novo).
-        </p>
+        <details>
+          <summary className="cursor-pointer py-1">Receber aviso das tarefas no iPhone</summary>
+          <p className="mt-1 text-slate-600">
+            Toque em Compartilhar, depois em &quot;Adicionar à Tela de Início&quot;. Abra o app pelo ícone e ative os
+            alertas aqui (precisa de iOS 16.4 ou mais novo).
+          </p>
+        </details>
       )}
-      {erro && <p className="text-rose-700">{erro}</p>}
+      {erro && <p className="mt-1 text-rose-700">{erro}</p>}
     </div>
   );
 }

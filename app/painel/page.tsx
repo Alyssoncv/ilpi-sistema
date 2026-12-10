@@ -2,7 +2,7 @@ import Link from "next/link";
 import Moldura from "@/components/Moldura";
 import { exigirPerfil, GESTORES } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
-import { diaLocal, horaLocal, limitesDoDia, situacao } from "@/lib/tarefas";
+import { diaLocal, horaLocal, limitesDoDia, primeiraMaiuscula, situacao } from "@/lib/tarefas";
 import { NOMES_STATUS, type StatusTarefa } from "@/lib/tipos";
 import { gerarTarefas } from "./acoes";
 
@@ -62,9 +62,29 @@ export default async function Painel({
     };
   });
 
+  const ehHoje = dia === diaLocal(agora);
+  const dataTitulo = primeiraMaiuscula(
+    new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" }).format(
+      new Date(`${dia}T12:00:00-03:00`),
+    ),
+  );
+  const totalFeitas = todas.filter((t) => ["realizada", "aprovada"].includes(t.status)).length;
+  const totalAtrasadas = todas.filter(atrasada).length;
+
   return (
     <Moldura perfil={perfil} atual="/painel">
       <main className="mx-auto max-w-5xl space-y-6 p-4 pb-16">
+        <header>
+          <h1 className="text-2xl font-bold">{ehHoje ? "Painel de hoje" : "Painel do dia"}</h1>
+          <p className="text-slate-600">
+            {dataTitulo}
+            {todas.length > 0 && ` · ${totalFeitas} de ${todas.length} feitas`}
+            {totalAtrasadas > 0 && (
+              <span className="font-semibold text-rose-700"> · {plural(totalAtrasadas, "atrasada", "atrasadas")}</span>
+            )}
+          </p>
+        </header>
+
         <form className="flex flex-wrap items-end gap-3">
           <label>
             <span className="rotulo">Dia</span>
@@ -96,7 +116,7 @@ export default async function Painel({
                   {a.feitas}/{a.total}
                 </p>
                 <p className="text-xs text-slate-500">feitas</p>
-                {a.atrasadas > 0 && <p className="mt-1 text-sm font-semibold text-rose-700">{a.atrasadas} atrasada(s)</p>}
+                {a.atrasadas > 0 && <p className="mt-1 text-sm font-semibold text-rose-700">{plural(a.atrasadas, "atrasada", "atrasadas")}</p>}
               </Link>
             ))}
         </section>
@@ -137,7 +157,29 @@ export default async function Painel({
         {tarefas.length > 0 && (
           <section className="space-y-2">
             <h2 className="text-lg font-bold">Todas as tarefas do dia ({tarefas.length})</h2>
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+            {/* No celular: cartões, mais fáceis de ler do que uma tabela apertada. */}
+            <ul className="space-y-2 md:hidden">
+              {tarefas.map((t) => {
+                const chave = atrasada(t) ? "atrasada" : t.status;
+                return (
+                  <li key={t.id}>
+                    <Link href={`/painel/tarefa/${t.id}`} className="cartao flex items-start justify-between gap-3 !p-3">
+                      <span className="min-w-0">
+                        <span className="block font-semibold">{t.titulo}</span>
+                        <span className="block text-sm text-slate-600">
+                          {[t.residente?.nome, t.area?.nome].filter(Boolean).join(" · ")}
+                        </span>
+                        <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${COR_STATUS[chave]}`}>
+                          {chave === "atrasada" ? "Atrasada" : NOMES_STATUS[t.status]}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-lg font-bold tabular-nums">{horaLocal(t.prazo)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white md:block">
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 text-slate-600">
                   <tr>
@@ -176,4 +218,8 @@ export default async function Painel({
       </main>
     </Moldura>
   );
+}
+
+function plural(n: number, um: string, varios: string): string {
+  return `${n} ${n === 1 ? um : varios}`;
 }

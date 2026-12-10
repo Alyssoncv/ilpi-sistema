@@ -5,7 +5,7 @@ import Moldura from "@/components/Moldura";
 import { horariosDoDia, NOMES_STATUS_VISITA, textoHorariosLivres } from "@/lib/agenda";
 import { exigirPerfil, GESTORES } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
-import { diaLocal, horaLocal, limitesDoDia } from "@/lib/tarefas";
+import { diaLocal, horaLocal, limitesDoDia, primeiraMaiuscula } from "@/lib/tarefas";
 import { agendarVisita, mudarStatusVisita, presencaVisita } from "../agenda/acoes";
 import { lerConfig } from "../agenda/dados";
 
@@ -56,8 +56,10 @@ export default async function Visitas({
   const visitas = (vis ?? []) as Visita[];
   const horarios = horariosDoDia(cfg, dia, visitas);
   const voltar = `/visitas?dia=${dia}`;
-  const dataLonga = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "long" }).format(
-    new Date(`${dia}T12:00:00-03:00`),
+  const dataLonga = primeiraMaiuscula(
+    new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "numeric", month: "long" }).format(
+      new Date(`${dia}T12:00:00-03:00`),
+    ),
   );
 
   return (
@@ -78,7 +80,7 @@ export default async function Visitas({
             </Link>
           </div>
         </div>
-        <p className="capitalize text-slate-600">{dataLonga}</p>
+        <p className="text-slate-600">{dataLonga}</p>
         <Avisos aviso={sp.aviso} erro={sp.erro} />
 
         <section className="cartao space-y-3">
@@ -104,7 +106,7 @@ export default async function Visitas({
             </div>
           )}
           <p className="text-xs text-slate-500">
-            Verde: livre. Riscado: já tem {cfg.visita_max_simultaneas} visita(s) no horário. O botão copia os horários
+            Verde: livre. Riscado: já tem {cfg.visita_max_simultaneas === 1 ? "1 visita" : `${cfg.visita_max_simultaneas} visitas`} no horário. O botão copia os horários
             livres para colar na conversa com a família.
           </p>
         </section>
@@ -239,7 +241,7 @@ export default async function Visitas({
                   {v.saida_em && ` · Saiu ${horaLocal(v.saida_em)}`}
                 </p>
               )}
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {v.status === "agendada" && (
                   <form action={presencaVisita}>
                     <input type="hidden" name="id" value={v.id} />
@@ -256,17 +258,20 @@ export default async function Visitas({
                     <button className="botao-secundario !min-h-10">Saiu</button>
                   </form>
                 )}
-                {v.status === "agendada" &&
-                  (["faltou", "cancelada"] as const).map((s) => (
-                    <form key={s} action={mudarStatusVisita}>
-                      <input type="hidden" name="id" value={v.id} />
-                      <input type="hidden" name="status" value={s} />
-                      <input type="hidden" name="voltar" value={voltar} />
-                      <button className="botao-secundario !min-h-10 text-sm">
-                        {s === "faltou" ? "Não veio" : "Cancelar"}
-                      </button>
-                    </form>
-                  ))}
+                {v.status === "agendada" && (
+                  <div className="ml-auto flex items-center gap-1">
+                    {(["faltou", "cancelada"] as const).map((s) => (
+                      <form key={s} action={mudarStatusVisita}>
+                        <input type="hidden" name="id" value={v.id} />
+                        <input type="hidden" name="status" value={s} />
+                        <input type="hidden" name="voltar" value={voltar} />
+                        <button className="min-h-11 rounded-lg px-3 text-sm font-medium text-slate-600 underline-offset-2 hover:underline active:bg-slate-100">
+                          {s === "faltou" ? "Não veio" : "Cancelar"}
+                        </button>
+                      </form>
+                    ))}
+                  </div>
+                )}
               </div>
             </article>
           ))}
