@@ -73,7 +73,7 @@ export default function FormReceita({ residenteId, consultaId }: { residenteId: 
   }
 
   return (
-    <form onSubmit={enviar} className="space-y-4">
+    <form onSubmit={enviar} data-sem-retorno className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
         <label>
           <span className="rotulo">Médico</span>

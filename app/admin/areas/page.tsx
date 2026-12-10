@@ -1,5 +1,6 @@
 import Avisos from "@/components/Avisos";
 import Moldura from "@/components/Moldura";
+import TopoConfig from "@/components/config/TopoConfig";
 import { exigirPerfil } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { alternarArea, criarArea } from "../acoes";
@@ -12,8 +13,7 @@ export default async function Areas({ searchParams }: { searchParams: Promise<{ 
   return (
     <Moldura perfil={perfil} atual="/admin/areas">
       <main className="mx-auto max-w-2xl space-y-4 p-4 pb-16">
-        <h1 className="text-xl font-bold">Áreas</h1>
-        <p className="text-slate-600">Cada colaborador e cada tarefa pertence a uma área. O colaborador só vê as tarefas da sua.</p>
+        <TopoConfig titulo="Áreas" descricao="Cada colaborador e cada tarefa pertence a uma área. O colaborador só vê as tarefas da sua." />
         <Avisos {...sp} />
         <form action={criarArea} className="flex gap-2">
           <input name="nome" className="campo" placeholder="Nova área, ex.: Lavanderia" required />

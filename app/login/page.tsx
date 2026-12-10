@@ -47,7 +47,7 @@ export default function Login() {
         <h1 className="mt-3 text-2xl font-bold">ILPI</h1>
         <p className="text-slate-600">Entre com seu usuário e senha</p>
       </div>
-      <form onSubmit={entrar} className="flex flex-col gap-4">
+      <form onSubmit={entrar} data-sem-retorno className="flex flex-col gap-4">
         <label>
           <span className="rotulo">Usuário</span>
           <input
