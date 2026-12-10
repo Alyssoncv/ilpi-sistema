@@ -57,11 +57,29 @@ begin
   end;
 end $$;
 
+-- 3b. Morse: risco precisa bater com os pontos.
+insert into public.avaliacoes_morse (residente_id, motivo, pontos, risco, respostas)
+  values ('20000000-0000-0000-0000-000000000001', 'admissao', 55, 'alto', '{"historico": 25, "marcha": 20}');
+do $$
+begin
+  begin
+    insert into public.avaliacoes_morse (residente_id, pontos, risco) values ('20000000-0000-0000-0000-000000000001', 55, 'baixo');
+    raise exception 'aceitou risco errado';
+  exception when check_violation then null;
+  end;
+end $$;
+
 -- 4. Cuidadora lê a avaliação (prontuário), mas não a ficha.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f2', false);
 do $$
 begin
   if (select count(*) from public.avaliacoes_dependencia) <> 2 then raise exception 'cuidadora não vê avaliação'; end if;
+  if (select count(*) from public.avaliacoes_morse) <> 1 then raise exception 'cuidadora não vê Morse'; end if;
+  begin
+    insert into public.avaliacoes_morse (residente_id, pontos, risco) values ('20000000-0000-0000-0000-000000000001', 0, 'baixo');
+    raise exception 'cuidadora registrou Morse';
+  exception when insufficient_privilege then null;
+  end;
   if exists (select 1 from public.residentes_ficha) or exists (select 1 from public.residentes_familiares) then
     raise exception 'cuidadora viu a ficha';
   end if;

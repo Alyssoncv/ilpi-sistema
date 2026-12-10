@@ -2512,6 +2512,7 @@ on conflict (nome) do nothing;
 --   * A avaliação de dependência é registro de saúde: só inserção, nunca alterada.
 --     Quem vê o prontuário lê; gestores e enfermeira registram.
 --   * A avaliação mais recente define o grau do residente (residentes.grau_dependencia).
+--   * Escala de Morse (risco de queda): mesmas regras da avaliação de dependência.
 
 set check_function_bodies = off;
 
@@ -2629,11 +2630,30 @@ create trigger avaliacoes_dependencia_grau after insert on public.avaliacoes_dep
   for each row execute function public.aplicar_grau_dependencia();
 
 -- ---------------------------------------------------------------------------
+-- Risco de queda: Escala de Morse (na admissão, a cada 30 dias e depois de queda)
+-- ---------------------------------------------------------------------------
+create table public.avaliacoes_morse (
+  id uuid primary key default gen_random_uuid(),
+  residente_id uuid not null references public.residentes (id),
+  avaliado_em date not null default (now() at time zone 'America/Sao_Paulo')::date,
+  motivo text not null default 'rotina' check (motivo in ('admissao', 'rotina', 'apos_queda')),
+  respostas jsonb not null default '{}',
+  pontos smallint not null check (pontos between 0 and 125),
+  risco text not null check (risco in ('baixo', 'moderado', 'alto')),
+  observacao text,
+  registrado_por uuid not null default auth.uid() references public.perfis (id),
+  criado_em timestamptz not null default now(),
+  constraint risco_confere check (risco = case when pontos >= 45 then 'alto' when pontos >= 25 then 'moderado' else 'baixo' end)
+);
+create index avaliacoes_morse_residente on public.avaliacoes_morse (residente_id, avaliado_em desc, criado_em desc);
+
+-- ---------------------------------------------------------------------------
 -- Segurança
 -- ---------------------------------------------------------------------------
 alter table public.residentes_ficha enable row level security;
 alter table public.residentes_familiares enable row level security;
 alter table public.avaliacoes_dependencia enable row level security;
+alter table public.avaliacoes_morse enable row level security;
 
 create policy ficha_tudo on public.residentes_ficha for all to authenticated
   using (public.pode_editar_ficha()) with check (public.pode_editar_ficha());
@@ -2646,7 +2666,12 @@ create policy dependencia_criar on public.avaliacoes_dependencia for insert to a
 
 grant select, insert, update on public.residentes_ficha to authenticated;
 grant select, insert, update, delete on public.residentes_familiares to authenticated;
-grant select, insert on public.avaliacoes_dependencia to authenticated;
-grant all on public.residentes_ficha, public.residentes_familiares, public.avaliacoes_dependencia to service_role;
+create policy morse_ver on public.avaliacoes_morse for select to authenticated
+  using (public.pode_ver_prontuario() or public.pode_editar_ficha());
+create policy morse_criar on public.avaliacoes_morse for insert to authenticated
+  with check (public.pode_editar_ficha() and registrado_por = auth.uid());
+
+grant select, insert on public.avaliacoes_dependencia, public.avaliacoes_morse to authenticated;
+grant all on public.residentes_ficha, public.residentes_familiares, public.avaliacoes_dependencia, public.avaliacoes_morse to service_role;
 revoke execute on function public.aplicar_grau_dependencia(), public.ficha_carimbo() from public, anon;
 grant execute on function public.pode_editar_ficha() to authenticated, service_role;
