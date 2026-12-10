@@ -19,7 +19,7 @@ function Questao({ p, padrao }: { p: Pergunta; padrao?: number }) {
         {p.opcoes.map((o) => (
           <label key={o.valor} className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-sm has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50">
             <input type="radio" name={`r_${p.id}`} value={o.valor} defaultChecked={padrao === o.valor} required className="h-4 w-4" />
-            {o.texto} <span className="text-slate-500">({pontos(o.valor)})</span>
+            {o.texto}
           </label>
         ))}
       </div>
