@@ -13,6 +13,10 @@ export interface Perfil {
   area_id: string | null;
   turno: Turno | null;
   ativo: boolean;
+  /** Pode registrar doses de medicação (marcado na Equipe). */
+  da_medicacao?: boolean;
+  /** Enfermeira: aprova receitas e confere medicação. */
+  aprova_receitas?: boolean;
 }
 
 export interface Tarefa {

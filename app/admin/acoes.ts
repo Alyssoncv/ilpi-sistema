@@ -60,7 +60,13 @@ export async function atualizarColaborador(f: FormData) {
   const sb = await supabaseServidor();
   const { error } = await sb
     .from("perfis")
-    .update({ papel, area_id: opcional(f, "area_id"), turno: opcional(f, "turno") })
+    .update({
+      papel,
+      area_id: opcional(f, "area_id"),
+      turno: opcional(f, "turno"),
+      da_medicacao: f.get("da_medicacao") === "on",
+      aprova_receitas: f.get("aprova_receitas") === "on",
+    })
     .eq("id", id);
   if (error) voltarCom("/admin/equipe", "erro", error.message);
   revalidatePath("/admin/equipe");

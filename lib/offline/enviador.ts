@@ -34,3 +34,19 @@ export const enviadorSupabase: Enviador = {
     throw new Error(error.message);
   },
 };
+
+/** Envia uma dose registrada no celular. */
+export async function enviarDoseSupabase(d: import("./filaDoses").DosePendente): Promise<void> {
+  const { error } = await supabaseNavegador().rpc("registrar_dose", {
+    p_client_id: d.client_id,
+    p_prescricao_id: d.prescricao_id,
+    p_previsto_em: d.previsto_em,
+    p_resultado: d.resultado,
+    p_motivo: d.motivo,
+    p_observacao: d.observacao,
+    p_administrado_em: d.administrado_em,
+  });
+  if (!error) return;
+  if (CODIGOS_DEFINITIVOS.has(error.code)) throw new ErroDefinitivo(error.message);
+  throw new Error(error.message);
+}

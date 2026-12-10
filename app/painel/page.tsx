@@ -4,6 +4,7 @@ import { exigirPerfil, GESTORES } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { diaLocal, horaLocal, limitesDoDia, primeiraMaiuscula, situacao } from "@/lib/tarefas";
 import { NOMES_STATUS, type StatusTarefa } from "@/lib/tipos";
+import { situacaoDose, type Dose } from "@/lib/medicacao";
 import { gerarTarefas } from "./acoes";
 
 interface Linha {
@@ -37,7 +38,7 @@ export default async function Painel({
   const { inicio, fim } = limitesDoDia(dia);
   const sb = await supabaseServidor();
 
-  const [{ data: tarefasBrutas }, { data: areas }] = await Promise.all([
+  const [{ data: tarefasBrutas }, { data: areas }, { data: dosesBrutas }, { count: aguardandoAprovacao }] = await Promise.all([
     sb
       .from("tarefas")
       .select("id, titulo, prazo, tolerancia_min, status, area_id, area:areas(nome), residente:residentes(nome)")
@@ -45,7 +46,10 @@ export default async function Painel({
       .lt("prazo", fim)
       .order("prazo"),
     sb.from("areas").select("id, nome").eq("ativa", true).order("nome"),
+    sb.rpc("doses_do_dia", { p_dia: dia }),
+    sb.from("prescricoes").select("id", { count: "exact", head: true }).eq("status", "aguardando"),
   ]);
+  const doses = (dosesBrutas ?? []) as Dose[];
   const todas = (tarefasBrutas ?? []) as unknown as Linha[];
   const tarefas = sp.area ? todas.filter((t) => t.area_id === sp.area) : todas;
   const agora = new Date();
@@ -105,6 +109,36 @@ export default async function Painel({
         </form>
 
         {sp.aviso && <p className="rounded-lg bg-sky-50 p-3 text-sky-900">{sp.aviso}</p>}
+
+        {(doses.length > 0 || (aguardandoAprovacao ?? 0) > 0) && (
+          <section className="grid gap-3 sm:grid-cols-2">
+            {doses.length > 0 && (
+              <Link href="/medicacao" className="cartao">
+                <p className="text-sm font-semibold text-slate-600">Medicação</p>
+                <p className="text-2xl font-bold tabular-nums">
+                  {doses.filter((d) => d.resultado).length}/{doses.length}
+                </p>
+                <p className="text-xs text-slate-500">doses registradas</p>
+                {(() => {
+                  const n = doses.filter((d) => situacaoDose(d, agora) === "atrasada").length;
+                  return n > 0 && <p className="mt-1 text-sm font-semibold text-rose-700">{plural(n, "atrasada", "atrasadas")}</p>;
+                })()}
+                {doses.some((d) => d.resultado && d.resultado !== "dado") && (
+                  <p className="mt-1 text-sm text-amber-800">
+                    {plural(doses.filter((d) => d.resultado && d.resultado !== "dado").length, "recusada ou não dada", "recusadas ou não dadas")}
+                  </p>
+                )}
+              </Link>
+            )}
+            {(aguardandoAprovacao ?? 0) > 0 && (
+              <Link href="/receitas" className="cartao">
+                <p className="text-sm font-semibold text-slate-600">Receitas</p>
+                <p className="text-2xl font-bold tabular-nums">{aguardandoAprovacao}</p>
+                <p className="text-xs text-slate-500">aguardando aprovação da enfermeira</p>
+              </Link>
+            )}
+          </section>
+        )}
 
         <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {resumo

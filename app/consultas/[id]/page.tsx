@@ -59,6 +59,12 @@ export default async function DetalheConsulta({
             </p>
           ))}
           <EnviarAnexo consultaId={id} />
+          <Link
+            href={`/receitas/${c.residente_id}?consulta=${id}`}
+            className="botao-secundario w-full"
+          >
+            Cadastrar receita desta consulta (vai para a medicação)
+          </Link>
         </section>
 
         {(tarefas ?? []).length > 0 && (

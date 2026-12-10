@@ -46,7 +46,7 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
   const sp = await searchParams;
   const sb = await supabaseServidor();
   const [{ data: pessoas }, { data: areas }] = await Promise.all([
-    sb.from("perfis").select("id, nome, usuario, papel, area_id, turno, ativo").order("ativo", { ascending: false }).order("nome"),
+    sb.from("perfis").select("*").order("ativo", { ascending: false }).order("nome"),
     sb.from("areas").select("id, nome").eq("ativa", true).order("nome"),
   ]);
   const listaAreas = areas ?? [];
@@ -115,6 +115,16 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
                   <OpcoesTurno />
                 </select>
                 <button className="botao-secundario">Salvar</button>
+                <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm sm:col-span-4">
+                  <label className="flex min-h-10 items-center gap-2">
+                    <input type="checkbox" name="da_medicacao" defaultChecked={p.da_medicacao} className="h-5 w-5" />
+                    Dá medicação
+                  </label>
+                  <label className="flex min-h-10 items-center gap-2">
+                    <input type="checkbox" name="aprova_receitas" defaultChecked={p.aprova_receitas} className="h-5 w-5" />
+                    Aprova receitas (enfermeira)
+                  </label>
+                </div>
               </form>
               {p.id !== perfil.id && (
                 <div className="flex flex-wrap gap-3 text-sm">

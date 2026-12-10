@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { acessoMedicacao } from "@/lib/sessao-regras";
 import type { Perfil } from "@/lib/tipos";
 import BotaoSair from "./BotaoSair";
 import BotaoTema from "./BotaoTema";
@@ -9,6 +11,8 @@ function itens(perfil: Perfil): ItemMenu[] {
     { href: "/agenda", nome: "Agenda" },
     { href: "/visitas", nome: "Visitas" },
     { href: "/consultas", nome: "Consultas e exames" },
+    { href: "/medicacao", nome: "Medicação" },
+    { href: "/receitas", nome: "Receitas" },
     { href: "/tarefas", nome: "Minhas tarefas" },
     { href: "/admin/modelos", nome: "Tarefas da rotina" },
     { href: "/admin/residentes", nome: "Residentes" },
@@ -36,6 +40,12 @@ export default function Moldura({ perfil, atual, children }: { perfil: Perfil; a
   );
 
   if (perfil.papel === "colaborador") {
+    const med = acessoMedicacao(perfil);
+    const abas = [
+      { href: "/tarefas", nome: "Tarefas" },
+      ...(med.ver ? [{ href: "/medicacao", nome: "Medicação" }] : []),
+      ...(med.aprovar ? [{ href: "/receitas", nome: "Receitas" }] : []),
+    ];
     return (
       <>
         <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -57,6 +67,22 @@ export default function Moldura({ perfil, atual, children }: { perfil: Perfil; a
               </div>
             </details>
           </div>
+          {abas.length > 1 && (
+            <nav className="mx-auto flex max-w-5xl gap-1 px-3 pb-2">
+              {abas.map((a) => (
+                <Link
+                  key={a.href}
+                  href={a.href}
+                  prefetch={false}
+                  className={`flex min-h-10 flex-1 items-center justify-center rounded-lg text-sm font-semibold ${
+                    atual === a.href ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-700"
+                  }`}
+                >
+                  {a.nome}
+                </Link>
+              ))}
+            </nav>
+          )}
         </header>
         {children}
       </>

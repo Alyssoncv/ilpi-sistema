@@ -1,3 +1,4 @@
+import type { Perfil } from "./tipos";
 /** Regras de duração da sessão, separadas para poderem ser testadas. */
 export const COOKIE_ATIVIDADE = "ilpi_atividade";
 export const CABECALHO_ATIVIDADE = "x-ilpi-atividade-anterior";
@@ -10,3 +11,11 @@ export function sessaoExpirada(papel: string, ultimaAtividade: string | null, ag
   if (!ultimaAtividade || !Number.isFinite(t)) return false;
   return agora - t > LIMITE_INATIVIDADE_GESTOR_MS;
 }
+
+/** Regras de acesso à medicação (as mesmas do banco). */
+export function acessoMedicacao(p: Perfil) {
+  const darDose = p.papel === "admin" || p.papel === "supervisor" || !!p.da_medicacao;
+  const aprovar = p.papel === "admin" || !!p.aprova_receitas;
+  return { darDose, aprovar, cadastrar: p.papel !== "colaborador" || aprovar, ver: darDose || aprovar };
+}
+
