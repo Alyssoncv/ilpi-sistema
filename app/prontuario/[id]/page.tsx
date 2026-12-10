@@ -216,6 +216,9 @@ export default async function ProntuarioResidente({
             <Link href={`/prontuario/${id}/braden`} className="botao-secundario">
               Risco de lesão por pressão
             </Link>
+            <Link href={`/vacinas/${id}`} className="botao-secundario">
+              Vacinas
+            </Link>
             {perfil.papel === "admin" && (
               <Link href={`/admin/residentes/${id}`} className="botao-secundario">
                 Editar cadastro
