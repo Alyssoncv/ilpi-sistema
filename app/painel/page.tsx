@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Cabecalho from "@/components/Cabecalho";
+import Moldura from "@/components/Moldura";
 import { exigirPerfil, GESTORES } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { diaLocal, horaLocal, limitesDoDia, situacao } from "@/lib/tarefas";
@@ -63,8 +63,7 @@ export default async function Painel({
   });
 
   return (
-    <>
-      <Cabecalho perfil={perfil} atual="/painel" />
+    <Moldura perfil={perfil} atual="/painel">
       <main className="mx-auto max-w-5xl space-y-6 p-4 pb-16">
         <form className="flex flex-wrap items-end gap-3">
           <label>
@@ -175,6 +174,6 @@ export default async function Painel({
           </section>
         )}
       </main>
-    </>
+    </Moldura>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Avisos from "@/components/Avisos";
-import Cabecalho from "@/components/Cabecalho";
+import Moldura from "@/components/Moldura";
 import FormResidente, { type Residente } from "@/components/FormResidente";
 import { exigirPerfil, GESTORES } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
@@ -20,8 +20,7 @@ export default async function EditarResidente({
   const { data } = await sb.from("residentes").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
   return (
-    <>
-      <Cabecalho perfil={perfil} atual="/admin/residentes" />
+    <Moldura perfil={perfil} atual="/admin/residentes">
       <main className="mx-auto max-w-3xl space-y-4 p-4 pb-16">
         <Link href="/admin/residentes" className="text-sm font-semibold text-teal-800">
           ← Residentes
@@ -32,6 +31,6 @@ export default async function EditarResidente({
           <FormResidente r={data as Residente} />
         </div>
       </main>
-    </>
+    </Moldura>
   );
 }

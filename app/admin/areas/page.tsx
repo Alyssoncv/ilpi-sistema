@@ -1,5 +1,5 @@
 import Avisos from "@/components/Avisos";
-import Cabecalho from "@/components/Cabecalho";
+import Moldura from "@/components/Moldura";
 import { exigirPerfil } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { alternarArea, criarArea } from "../acoes";
@@ -10,8 +10,7 @@ export default async function Areas({ searchParams }: { searchParams: Promise<{ 
   const sb = await supabaseServidor();
   const { data: areas } = await sb.from("areas").select("id, nome, ativa").order("nome");
   return (
-    <>
-      <Cabecalho perfil={perfil} atual="/admin/areas" />
+    <Moldura perfil={perfil} atual="/admin/areas">
       <main className="mx-auto max-w-2xl space-y-4 p-4 pb-16">
         <h1 className="text-xl font-bold">Áreas</h1>
         <p className="text-slate-600">Cada colaborador e cada tarefa pertence a uma área. O colaborador só vê as tarefas da sua.</p>
@@ -33,6 +32,6 @@ export default async function Areas({ searchParams }: { searchParams: Promise<{ 
           ))}
         </ul>
       </main>
-    </>
+    </Moldura>
   );
 }

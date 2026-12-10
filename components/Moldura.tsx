@@ -1,0 +1,52 @@
+import type { Perfil } from "@/lib/tipos";
+import BotaoSair from "./BotaoSair";
+import BotaoTema from "./BotaoTema";
+import MenuLateral, { type ItemMenu } from "./MenuLateral";
+
+function itens(perfil: Perfil): ItemMenu[] {
+  const lista: ItemMenu[] = [
+    { href: "/painel", nome: "Painel" },
+    { href: "/tarefas", nome: "Minhas tarefas" },
+    { href: "/admin/modelos", nome: "Tarefas da rotina" },
+    { href: "/admin/residentes", nome: "Residentes" },
+  ];
+  if (perfil.papel === "admin") {
+    lista.push({ href: "/admin/equipe", nome: "Equipe" }, { href: "/admin/areas", nome: "Áreas" });
+  }
+  return lista;
+}
+
+/**
+ * Estrutura das telas. Gestores têm menu lateral (fixo no computador, gaveta no celular).
+ * Colaboradores têm só uma barra simples no topo, sem menu.
+ */
+export default function Moldura({ perfil, atual, children }: { perfil: Perfil; atual: string; children: React.ReactNode }) {
+  const rodape = (
+    <div className="flex items-center justify-between gap-2 text-sm text-slate-600">
+      <BotaoTema />
+      <BotaoSair />
+    </div>
+  );
+
+  if (perfil.papel === "colaborador") {
+    return (
+      <>
+        <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+            <span className="font-bold text-teal-800">ILPI</span>
+            <span className="truncate text-sm text-slate-600">{perfil.nome}</span>
+            {rodape}
+          </div>
+        </header>
+        {children}
+      </>
+    );
+  }
+
+  return (
+    <div className="md:pl-60">
+      <MenuLateral itens={itens(perfil)} atual={atual} nome={perfil.nome} rodape={rodape} />
+      {children}
+    </div>
+  );
+}

@@ -13,9 +13,14 @@ export default function Login() {
 
   useEffect(() => {
     // Login válido, mas sem perfil ativo no sistema: encerra a sessão e explica.
-    if (new URLSearchParams(window.location.search).get("erro") === "inativo") {
+    const motivo = new URLSearchParams(window.location.search).get("erro");
+    const mensagens: Record<string, string> = {
+      inativo: "Seu usuário não tem acesso ativo ao sistema. Fale com o administrador.",
+      expirada: "Por segurança, entre de novo: você ficou mais de 12 horas sem usar o sistema.",
+    };
+    if (motivo && mensagens[motivo]) {
       supabaseNavegador().auth.signOut();
-      setErro("Seu usuário não tem acesso ativo ao sistema. Fale com o administrador.");
+      setErro(mensagens[motivo]);
     }
   }, []);
 

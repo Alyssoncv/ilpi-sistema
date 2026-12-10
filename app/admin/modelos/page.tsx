@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Avisos from "@/components/Avisos";
-import Cabecalho from "@/components/Cabecalho";
+import Moldura from "@/components/Moldura";
 import FormModelo, { type Modelo } from "@/components/FormModelo";
 import { exigirPerfil, GESTORES } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
@@ -38,8 +38,7 @@ export default async function Modelos({ searchParams }: { searchParams: Promise<
   }
 
   return (
-    <>
-      <Cabecalho perfil={perfil} atual="/admin/modelos" />
+    <Moldura perfil={perfil} atual="/admin/modelos">
       <main className="mx-auto max-w-4xl space-y-6 p-4 pb-16">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-bold">Tarefas da rotina</h1>
@@ -82,6 +81,6 @@ export default async function Modelos({ searchParams }: { searchParams: Promise<
           </section>
         ))}
       </main>
-    </>
+    </Moldura>
   );
 }

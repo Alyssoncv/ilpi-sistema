@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Cabecalho from "@/components/Cabecalho";
+import Moldura from "@/components/Moldura";
 import { exigirPerfil, GESTORES } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { dataHoraLocal, diaLocal, horaLocal } from "@/lib/tarefas";
@@ -63,8 +63,7 @@ export default async function DetalheTarefa({
   const voltar = `/painel?dia=${diaLocal(new Date(tarefa.prazo))}`;
 
   return (
-    <>
-      <Cabecalho perfil={perfil} atual="/painel" />
+    <Moldura perfil={perfil} atual="/painel">
       <main className="mx-auto max-w-3xl space-y-4 p-4 pb-16">
         <Link href={voltar} className="text-sm font-semibold text-teal-800">
           ← Voltar ao painel
@@ -144,6 +143,6 @@ export default async function DetalheTarefa({
           </section>
         )}
       </main>
-    </>
+    </Moldura>
   );
 }

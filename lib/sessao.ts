@@ -1,6 +1,8 @@
 import "server-only";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { supabaseServidor } from "./supabase/server";
+import { CABECALHO_ATIVIDADE, sessaoExpirada } from "./sessao-regras";
 import type { Papel, Perfil } from "./tipos";
 
 /** Perfil do usuário logado; manda para o login se não houver sessão ou perfil ativo. */
@@ -8,14 +10,27 @@ export async function exigirPerfil(papeis?: Papel[]): Promise<Perfil> {
   const sb = await supabaseServidor();
   const {
     data: { user },
+    error: erroLogin,
   } = await sb.auth.getUser();
-  if (!user) redirect("/login");
-  const { data: perfil } = await sb
+  if (!user) {
+    const semSessao =
+      !erroLogin || erroLogin.name === "AuthSessionMissingError" || erroLogin.status === 401 || erroLogin.status === 403;
+    // Sem conexão com o Supabase: mostra a tela de erro em vez de deslogar.
+    if (!semSessao) throw new Error(`Não foi possível confirmar seu login: ${erroLogin.message}`);
+    redirect("/login");
+  }
+  const { data: perfil, error } = await sb
     .from("perfis")
     .select("id, nome, usuario, papel, area_id, turno, ativo")
     .eq("id", user.id)
     .maybeSingle<Perfil>();
+  // Falha de conexão com o banco não é motivo para deslogar: mostra a tela de erro.
+  if (error) throw new Error(`Não foi possível carregar seu perfil: ${error.message}`);
   if (!perfil || !perfil.ativo) redirect("/login?erro=inativo");
+
+  const anterior = (await headers()).get(CABECALHO_ATIVIDADE);
+  if (sessaoExpirada(perfil.papel, anterior, Date.now())) redirect("/login?erro=expirada");
+
   if (papeis && !papeis.includes(perfil.papel)) redirect("/");
   return perfil;
 }

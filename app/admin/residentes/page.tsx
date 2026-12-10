@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Avisos from "@/components/Avisos";
-import Cabecalho from "@/components/Cabecalho";
+import Moldura from "@/components/Moldura";
 import FormResidente, { type Residente } from "@/components/FormResidente";
 import { exigirPerfil, GESTORES } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
@@ -15,8 +15,7 @@ export default async function Residentes({ searchParams }: { searchParams: Promi
   const porGrau = [1, 2, 3].map((g) => ativos.filter((r) => r.grau_dependencia === g).length);
 
   return (
-    <>
-      <Cabecalho perfil={perfil} atual="/admin/residentes" />
+    <Moldura perfil={perfil} atual="/admin/residentes">
       <main className="mx-auto max-w-4xl space-y-6 p-4 pb-16">
         <h1 className="text-xl font-bold">Residentes ({ativos.length} ativos)</h1>
         <p className="text-sm text-slate-600">
@@ -48,6 +47,6 @@ export default async function Residentes({ searchParams }: { searchParams: Promi
           ))}
         </ul>
       </main>
-    </>
+    </Moldura>
   );
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Avisos from "@/components/Avisos";
-import Cabecalho from "@/components/Cabecalho";
+import Moldura from "@/components/Moldura";
 import FormModelo, { type Modelo } from "@/components/FormModelo";
 import { exigirPerfil, GESTORES } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
@@ -24,8 +24,7 @@ export default async function EditarModelo({
   ]);
   if (!data) notFound();
   return (
-    <>
-      <Cabecalho perfil={perfil} atual="/admin/modelos" />
+    <Moldura perfil={perfil} atual="/admin/modelos">
       <main className="mx-auto max-w-3xl space-y-4 p-4 pb-16">
         <Link href="/admin/modelos" className="text-sm font-semibold text-teal-800">
           ← Tarefas da rotina
@@ -36,6 +35,6 @@ export default async function EditarModelo({
           <FormModelo m={data as Modelo} {...opcoes} />
         </div>
       </main>
-    </>
+    </Moldura>
   );
 }

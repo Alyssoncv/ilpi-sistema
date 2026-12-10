@@ -1,5 +1,5 @@
 import Avisos from "@/components/Avisos";
-import Cabecalho from "@/components/Cabecalho";
+import Moldura from "@/components/Moldura";
 import { exigirPerfil } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { NOMES_PAPEL, NOMES_TURNO, type Perfil } from "@/lib/tipos";
@@ -52,8 +52,7 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
   const listaAreas = areas ?? [];
 
   return (
-    <>
-      <Cabecalho perfil={perfil} atual="/admin/equipe" />
+    <Moldura perfil={perfil} atual="/admin/equipe">
       <main className="mx-auto max-w-4xl space-y-6 p-4 pb-16">
         <h1 className="text-xl font-bold">Equipe ({(pessoas ?? []).filter((p) => p.ativo).length} ativos)</h1>
         <Avisos {...sp} />
@@ -135,6 +134,6 @@ export default async function Equipe({ searchParams }: { searchParams: Promise<{
           ))}
         </ul>
       </main>
-    </>
+    </Moldura>
   );
 }
