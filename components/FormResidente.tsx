@@ -15,6 +15,9 @@ export interface Residente {
   autoriza_foto: boolean;
   observacoes: string | null;
   ativo: boolean;
+  saida_tipo?: string | null;
+  saida_data?: string | null;
+  saida_obs?: string | null;
 }
 
 export default function FormResidente({ r }: { r?: Residente }) {
@@ -77,8 +80,31 @@ export default function FormResidente({ r }: { r?: Residente }) {
       {r && (
         <label className="flex items-center gap-2 sm:col-span-2">
           <input type="checkbox" name="ativo" defaultChecked={r.ativo} className="h-5 w-5" />
-          <span>Residente ativo (desmarque em caso de alta ou óbito; as tarefas dele deixam de ser geradas)</span>
+          <span>Residente ativo (as tarefas dele deixam de ser geradas quando desmarcado)</span>
         </label>
+      )}
+      {r && (
+        <fieldset className="grid gap-3 rounded-xl border border-slate-200 p-3 sm:col-span-2 sm:grid-cols-3">
+          <legend className="px-1 text-sm font-semibold">Saída do residente (entra nos indicadores da RDC 502)</legend>
+          <label>
+            <span className="rotulo">Motivo</span>
+            <select name="saida_tipo" className="campo" defaultValue={r.saida_tipo ?? ""}>
+              <option value="">Continua na casa</option>
+              <option value="obito">Óbito</option>
+              <option value="alta">Alta / volta para a família</option>
+              <option value="transferencia">Transferência</option>
+            </select>
+          </label>
+          <label>
+            <span className="rotulo">Data</span>
+            <input type="date" name="saida_data" className="campo" defaultValue={r.saida_data ?? ""} />
+          </label>
+          <label>
+            <span className="rotulo">Observação</span>
+            <input name="saida_obs" className="campo" defaultValue={r.saida_obs ?? ""} placeholder="Ex.: hospital, causa informada" />
+          </label>
+          <p className="text-xs text-slate-500 sm:col-span-3">Ao informar a saída, o residente fica inativo.</p>
+        </fieldset>
       )}
       <button className="botao sm:col-span-2">{r ? "Salvar alterações" : "Cadastrar residente"}</button>
     </form>

@@ -137,6 +137,14 @@ export async function salvarResidente(f: FormData) {
     ativo: id ? f.get("ativo") === "on" : true,
   };
   if (!dados.nome) voltarCom(id ? `/admin/residentes/${id}` : "/admin/residentes", "erro", "Informe o nome.");
+  if (id) {
+    const tipo = opcional(f, "saida_tipo");
+    const saida = tipo && ["obito", "alta", "transferencia"].includes(tipo) ? tipo : null;
+    const data = saida ? opcional(f, "saida_data") : null;
+    if (saida && !data) voltarCom(`/admin/residentes/${id}`, "erro", "Informe a data da saída.");
+    Object.assign(dados, { saida_tipo: saida, saida_data: data, saida_obs: saida ? opcional(f, "saida_obs") : null });
+    if (saida) dados.ativo = false;
+  }
   const sb = await supabaseServidor();
   const { error } = id
     ? await sb.from("residentes").update(dados).eq("id", id)

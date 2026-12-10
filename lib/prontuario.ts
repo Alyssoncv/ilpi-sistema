@@ -14,15 +14,20 @@ export const SINAIS: { tipo: TipoSinal; nome: string; curto: string; unidade: st
 
 export const CATEGORIAS_INTERCORRENCIA = [
   "Queda",
+  "Queda com lesão",
   "Febre",
   "Falta de ar",
   "Dor",
   "Vômito",
   "Diarreia",
+  "Desidratação",
+  "Escabiose",
   "Recusa alimentar",
   "Agitação / confusão",
   "Lesão de pele",
+  "Lesão por pressão",
   "Sangramento",
+  "Tentativa de suicídio",
   "Outro",
 ];
 

@@ -34,3 +34,8 @@ export function podeRegistrarNutricao(p: Perfil): boolean {
 export function podeEditarFicha(p: Perfil): boolean {
   return p.papel !== "colaborador" || !!p.aprova_receitas;
 }
+
+/** Indicadores da RDC 502 e eventos sentinela: só o administrador e a enfermeira RT (aprova receitas). */
+export function podeIndicadores(p: Perfil): boolean {
+  return p.papel === "admin" || !!p.aprova_receitas;
+}

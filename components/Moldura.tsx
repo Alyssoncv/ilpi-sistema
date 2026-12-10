@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { acessoMedicacao } from "@/lib/sessao-regras";
+import { acessoMedicacao, podeIndicadores } from "@/lib/sessao-regras";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { limitesDoDia, diaLocal, situacao } from "@/lib/tarefas";
 import type { Perfil } from "@/lib/tipos";
@@ -39,6 +39,7 @@ function grupos(perfil: Perfil, c: Contadores): GrupoMenu[] {
         { href: "/estoque", nome: "Estoque", icone: "estoque", contador: c.pedirRemedio, tom: "vermelho", dica: "Remédios para pedir" },
         { href: "/consultas", nome: "Consultas e exames", icone: "consultas" },
         { href: "/vacinas", nome: "Vacinação", icone: "vacinas" },
+        ...(podeIndicadores(perfil) ? [{ href: "/indicadores", nome: "Indicadores RDC 502", icone: "indicadores" as const }] : []),
         { href: "/nutricao", nome: "Nutrição", icone: "nutricao" },
       ],
     },
@@ -112,7 +113,7 @@ export default async function Moldura({ perfil, atual, children }: { perfil: Per
       { href: "/tarefas", nome: "Tarefas" },
       { href: "/cuidados", nome: "Cuidados" },
       ...(med.ver ? [{ href: "/medicacao", nome: "Medicação" }] : []),
-      ...(med.aprovar ? [{ href: "/receitas", nome: "Receitas" }, { href: "/estoque", nome: "Estoque" }, { href: "/vacinas", nome: "Vacinas" }] : []),
+      ...(med.aprovar ? [{ href: "/receitas", nome: "Receitas" }, { href: "/estoque", nome: "Estoque" }, { href: "/vacinas", nome: "Vacinas" }, { href: "/indicadores", nome: "Indicadores" }] : []),
       { href: "/prontuario", nome: "Saúde" },
       { href: "/passagem", nome: "Plantão" },
       { href: "/cardapio", nome: "Cardápio" },

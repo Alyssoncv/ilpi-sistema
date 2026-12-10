@@ -42,7 +42,11 @@ export async function POST(req: Request) {
   const estoque = (estoqueBruto ?? []) as { movimento_id: string; residente_id: string; titulo: string; corpo: string; perfil_id: string }[];
   // Cuidados: aceitação abaixo de 50% (nutricionista) e água abaixo da meta às 18h (enfermeira).
   const { data: cuidadosBruto } = await sb.rpc("alertas_cuidados_pendentes");
-  const cuidados = (cuidadosBruto ?? []) as { chave: string; titulo: string; corpo: string; url: string; perfil_id: string }[];
+  const cuidadosSo = (cuidadosBruto ?? []) as { chave: string; titulo: string; corpo: string; url: string; perfil_id: string }[];
+  // Indicadores RDC 502: evento sentinela (na hora) e mês sem fechar (dias 1 e 8), para a enfermeira RT e o admin.
+  const { data: indBruto } = await sb.rpc("alertas_indicadores_pendentes");
+  const indicadores = (indBruto ?? []) as typeof cuidadosSo;
+  const cuidados = [...cuidadosSo, ...indicadores];
   if (!lista.length && !saude.length && !cardapio.length && !man.length && !estoque.length && !cuidados.length) return Response.json({ tarefas: 0, saude: 0, enviados: 0 });
 
   const perfis = [...new Set([...lista.map((p) => p.perfil_id), ...saude.map((s) => s.perfil_id), ...cardapio.map((c) => c.perfil_id), ...man.map((m) => m.perfil_id), ...estoque.map((e) => e.perfil_id), ...cuidados.map((c) => c.perfil_id)])];
@@ -139,7 +143,8 @@ export async function POST(req: Request) {
       }
     }
   }
-  if (cuidados.length) await sb.rpc("marcar_alertas_cuidados", { p_chaves: [...new Set(cuidados.map((c) => c.chave))] });
+  if (cuidadosSo.length) await sb.rpc("marcar_alertas_cuidados", { p_chaves: [...new Set(cuidadosSo.map((c) => c.chave))] });
+  if (indicadores.length) await sb.rpc("marcar_alertas_indicadores", { p_chaves: [...new Set(indicadores.map((c) => c.chave))] });
   if (man.length) await sb.rpc("marcar_aviso_man", { p_dia: man[0].dia });
   for (const semana of new Set(cardapio.map((c) => c.semana))) await sb.rpc("marcar_aviso_cardapio", { p_semana: semana });
   if (saude.length) {
