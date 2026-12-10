@@ -6,12 +6,19 @@ import MenuLateral, { type ItemMenu } from "./MenuLateral";
 function itens(perfil: Perfil): ItemMenu[] {
   const lista: ItemMenu[] = [
     { href: "/painel", nome: "Painel" },
+    { href: "/agenda", nome: "Agenda" },
+    { href: "/visitas", nome: "Visitas" },
+    { href: "/consultas", nome: "Consultas e exames" },
     { href: "/tarefas", nome: "Minhas tarefas" },
     { href: "/admin/modelos", nome: "Tarefas da rotina" },
     { href: "/admin/residentes", nome: "Residentes" },
   ];
   if (perfil.papel === "admin") {
-    lista.push({ href: "/admin/equipe", nome: "Equipe" }, { href: "/admin/areas", nome: "Áreas" });
+    lista.push(
+      { href: "/admin/equipe", nome: "Equipe" },
+      { href: "/admin/areas", nome: "Áreas" },
+      { href: "/admin/configuracoes", nome: "Configurações" },
+    );
   }
   return lista;
 }
