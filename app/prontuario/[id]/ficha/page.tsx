@@ -232,6 +232,9 @@ export default async function FichaAdmissao({
             <Texto nome="religiao" rotulo="Religião" f={f} />
             <Texto nome="medico_responsavel" rotulo="Médico responsável" f={f} />
             <Texto nome="unidade_saude" rotulo="Unidade de saúde de referência (UBS)" f={f} />
+            <Texto nome="hospital_referencia" rotulo="Hospital de referência" f={f} />
+            <Texto nome="outros_servicos" rotulo="Outros serviços de saúde (CAPS, fisioterapia, especialistas)" f={f} />
+            <Opcoes nome="cuidados_paliativos" rotulo="Em cuidados paliativos?" opcoes={[["sim", "Sim"], ["nao", "Não"]]} valor={f.cuidados_paliativos === true ? "sim" : fichaBruta ? "nao" : null} />
             <Opcoes nome="possui_laudo" rotulo="Possui laudo médico?" opcoes={[["sim", "Sim"], ["nao", "Não"]]} valor={f.possui_laudo === true ? "sim" : f.possui_laudo === false ? "nao" : null} />
             <Opcoes nome="autonomia_cognitiva" rotulo="Condição de autonomia" opcoes={[["sem_comprometimento", "Sem comprometimento cognitivo"], ["com_comprometimento", "Com comprometimento cognitivo"]]} valor={f.autonomia_cognitiva} />
             <Opcoes nome="necessita_auxilio" rotulo="Se grau II ou III, precisa de auxílio em" opcoes={AUXILIO} valor={f.necessita_auxilio} multipla />

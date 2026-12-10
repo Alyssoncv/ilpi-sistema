@@ -20,6 +20,7 @@ import {
   Stethoscope,
   Syringe,
   ChartColumn,
+  FileHeart,
   UserRound,
   Users,
   UtensilsCrossed,
@@ -42,6 +43,7 @@ const ICONES = {
   consultas: Stethoscope,
   vacinas: Syringe,
   indicadores: ChartColumn,
+  pais: FileHeart,
   nutricao: Apple,
   cardapio: UtensilsCrossed,
   rotina: ClipboardList,
@@ -92,7 +94,7 @@ export default function MenuLateral({
   return (
     <>
       {/* Celular: barra azul-marinho no topo com botão que abre a gaveta */}
-      <header className="sticky top-0 z-20 flex items-center gap-3 bg-[var(--menu)] px-3 py-2 text-[#fff] shadow-sm md:hidden">
+      <header className="sticky top-0 z-20 flex items-center gap-3 bg-[var(--menu)] px-3 py-2 text-[#fff] shadow-sm md:hidden print:hidden">
         <button
           onClick={() => setAberto(true)}
           aria-label="Abrir menu"

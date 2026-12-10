@@ -40,6 +40,7 @@ function grupos(perfil: Perfil, c: Contadores): GrupoMenu[] {
         { href: "/consultas", nome: "Consultas e exames", icone: "consultas" },
         { href: "/vacinas", nome: "Vacinação", icone: "vacinas" },
         ...(podeIndicadores(perfil) ? [{ href: "/indicadores", nome: "Indicadores RDC 502", icone: "indicadores" as const }] : []),
+        { href: "/pais", nome: "PAIS", icone: "pais", tambem: ["/pais/editar"] },
         { href: "/nutricao", nome: "Nutrição", icone: "nutricao" },
       ],
     },
@@ -113,7 +114,7 @@ export default async function Moldura({ perfil, atual, children }: { perfil: Per
       { href: "/tarefas", nome: "Tarefas" },
       { href: "/cuidados", nome: "Cuidados" },
       ...(med.ver ? [{ href: "/medicacao", nome: "Medicação" }] : []),
-      ...(med.aprovar ? [{ href: "/receitas", nome: "Receitas" }, { href: "/estoque", nome: "Estoque" }, { href: "/vacinas", nome: "Vacinas" }, { href: "/indicadores", nome: "Indicadores" }] : []),
+      ...(med.aprovar ? [{ href: "/receitas", nome: "Receitas" }, { href: "/estoque", nome: "Estoque" }, { href: "/vacinas", nome: "Vacinas" }, { href: "/indicadores", nome: "Indicadores" }, { href: "/pais", nome: "PAIS" }] : []),
       { href: "/prontuario", nome: "Saúde" },
       { href: "/passagem", nome: "Plantão" },
       { href: "/cardapio", nome: "Cardápio" },
@@ -122,7 +123,7 @@ export default async function Moldura({ perfil, atual, children }: { perfil: Per
     return (
       <>
         <MarcaMenu tipo="abas" />
-        <header className="sticky top-0 z-10 bg-[var(--menu)] text-[#fff] shadow-sm">
+        <header className="sticky top-0 z-10 bg-[var(--menu)] text-[#fff] shadow-sm print:hidden">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2">
             <span className="flex min-w-0 items-center gap-2 font-[family-name:var(--fonte-titulo)] font-bold">
               <Logo />
