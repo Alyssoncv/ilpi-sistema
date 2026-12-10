@@ -4,16 +4,16 @@ import CopiarTexto from "@/components/CopiarTexto";
 import Moldura from "@/components/Moldura";
 import { exigirMedicacao } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
-import { contagemPendente, linkWhatsApp, situacaoValidade, textoPedidoFamilia, textoSaldo, type ResumoItem } from "@/lib/estoque";
+import { contagemPendente, DIAS_VALIDADE, linkWhatsApp, situacaoValidade, textoPedidoFamilia, textoSaldo, type ResumoItem } from "@/lib/estoque";
 import { diaLocal } from "@/lib/tarefas";
-import { encerrarLote } from "./acoes";
+import BaixaLote from "@/components/estoque/BaixaLote";
 
 export default async function Estoque({ searchParams }: { searchParams: Promise<{ aviso?: string; erro?: string }> }) {
   const { perfil, acesso } = await exigirMedicacao();
   const sp = await searchParams;
   const sb = await supabaseServidor();
   const hoje = diaLocal(new Date());
-  const limite = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const limite = new Date(Date.now() + DIAS_VALIDADE * 86_400_000).toISOString().slice(0, 10);
   const [{ data: resumo, error }, { data: lotes }, { data: encerrados }, { data: semEstoque }, { data: residentes }] = await Promise.all([
     sb.rpc("estoque_resumo"),
     sb
@@ -109,7 +109,7 @@ export default async function Estoque({ searchParams }: { searchParams: Promise<
 
         {validades.length > 0 && (
           <section className="space-y-2">
-            <h2 className="text-lg font-bold">Validade nos próximos 30 dias ({validades.length})</h2>
+            <h2 className="text-lg font-bold">Validade nos próximos 90 dias ({validades.length})</h2>
             {validades.map((l) => {
               const s = situacaoValidade(l.validade, hoje);
               return (
@@ -122,17 +122,13 @@ export default async function Estoque({ searchParams }: { searchParams: Promise<
                     {s === "vencido" ? "Vencido em" : "Vence em"} {l.validade.split("-").reverse().join("/")}
                   </p>
                   {acesso.cadastrar && (
-                    <form action={encerrarLote} className="flex flex-wrap gap-2">
-                      <input type="hidden" name="movimento" value={l.id} />
-                      <select name="motivo" className="campo !w-auto">
-                        <option>Lote já acabou</option>
-                        <option>Descartado (vencido)</option>
-                        <option>Devolvido à família</option>
-                      </select>
-                      <button className="botao-secundario !min-h-11">Tirar da lista</button>
-                    </form>
+                    <BaixaLote
+                      movimento={l.id}
+                      sugerido={Math.min(Number(l.quantidade), saldoPorItem.get(l.item_id) ?? 0)}
+                      unidade={itens.find((i) => i.item_id === l.item_id)?.modo === "frasco" ? "frascos" : "unidades"}
+                      voltar="/estoque"
+                    />
                   )}
-                  <p className="text-xs text-slate-500">Se descartou remédios, registre também a perda no estoque do residente.</p>
                 </article>
               );
             })}

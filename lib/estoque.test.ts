@@ -13,7 +13,8 @@ describe("estoque", () => {
   it("validade e contagem", () => {
     expect(situacaoValidade("2026-12-01", "2026-12-10")).toBe("vencido");
     expect(situacaoValidade("2027-01-05", "2026-12-10")).toBe("vence_logo");
-    expect(situacaoValidade("2027-03-01", "2026-12-10")).toBeNull();
+    expect(situacaoValidade("2027-03-01", "2026-12-10")).toBe("vence_logo");
+    expect(situacaoValidade("2027-06-01", "2026-12-10")).toBeNull();
     const agora = new Date("2026-12-10T12:00:00Z");
     expect(contagemPendente({ controle: "nenhum", ultima_contagem: null }, agora)).toBe(false);
     expect(contagemPendente({ controle: "azul", ultima_contagem: null }, agora)).toBe(true);

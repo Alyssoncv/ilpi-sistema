@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirMedicacao } from "@/lib/sessao";
 import { supabaseServidor } from "@/lib/supabase/server";
+import { DIAS_VALIDADE, diasAte } from "@/lib/estoque";
+import { diaLocal } from "@/lib/tarefas";
 
 function texto(f: FormData, n: string) {
   return String(f.get(n) ?? "").trim();
@@ -50,6 +52,16 @@ export async function movimentar(f: FormData) {
   const qtd = numero(f, "quantidade");
   if (qtd === null || Number.isNaN(qtd)) voltar(f, "erro", "Informe a quantidade.");
   const tipo = texto(f, "tipo");
+  const validade = texto(f, "validade");
+  const hoje = diaLocal(new Date());
+  if (tipo === "entrada" && validade && validade < hoje) {
+    voltar(f, "erro", `Este lote já está vencido (${validade.split("-").reverse().join("/")}). Remédio vencido não pode entrar no estoque.`);
+  }
+  const dias = validade ? diasAte(validade, hoje) : null;
+  const alerta =
+    tipo === "entrada" && dias !== null && dias <= DIAS_VALIDADE
+      ? ` ATENÇÃO: este lote vence em ${dias} ${dias === 1 ? "dia" : "dias"} (${validade.split("-").reverse().join("/")}). Use este lote primeiro.`
+      : "";
   await chamar(
     f,
     "movimentar_estoque",
@@ -63,7 +75,7 @@ export async function movimentar(f: FormData) {
       p_motivo: texto(f, "motivo") || null,
       p_arquivo: null,
     },
-    tipo === "entrada" ? "Entrada registrada." : "Saída registrada.",
+    tipo === "entrada" ? `Entrada registrada.${alerta}` : "Saída registrada.",
   );
 }
 
@@ -75,6 +87,14 @@ export async function contar(f: FormData) {
 
 export async function abrirFrasco(f: FormData) {
   await chamar(f, "abrir_frasco", { p_item: texto(f, "item") }, "Frasco novo aberto.");
+}
+
+export async function baixarLote(f: FormData) {
+  if (f.get("confirmo") !== "on") voltar(f, "erro", "Confira o armário e marque a confirmação antes de dar baixa no lote.");
+  const motivo = texto(f, "motivo");
+  const qtd = motivo === "Lote já acabou" ? 0 : numero(f, "quantidade");
+  if (qtd === null || Number.isNaN(qtd)) voltar(f, "erro", "Informe quantas unidades vão sair.");
+  await chamar(f, "baixar_lote", { p_movimento: texto(f, "movimento"), p_quantidade: qtd, p_motivo: motivo }, qtd ? "Baixa do lote registrada." : "Lote tirado da lista.");
 }
 
 export async function encerrarLote(f: FormData) {

@@ -21,7 +21,7 @@ export interface ResumoItem {
   em_uso: boolean;
 }
 
-export const DIAS_VALIDADE = 30;
+export const DIAS_VALIDADE = 90;
 export const DIAS_CONTAGEM = 7;
 
 /** "1 comprimido" -> 1; "1/2 comprimido" ou "meio" -> 0.5; "2 cápsulas" -> 2; "20 gotas" -> null (é frasco). */
