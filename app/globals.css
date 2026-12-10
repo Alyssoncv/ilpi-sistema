@@ -8,28 +8,6 @@
 @media screen {
 html.escuro {
   color-scheme: dark;
-  --color-slate-50: oklch(12.9% 0.042 264.695);
-  --color-slate-100: oklch(20.8% 0.042 265.755);
-  --color-slate-200: oklch(27.9% 0.041 260.031);
-  --color-slate-300: oklch(37.2% 0.044 257.287);
-  --color-slate-400: oklch(44.6% 0.043 257.281);
-  --color-slate-500: oklch(55.4% 0.046 257.417);
-  --color-slate-600: oklch(70.4% 0.04 256.788);
-  --color-slate-700: oklch(86.9% 0.022 252.894);
-  --color-slate-800: oklch(92.9% 0.013 255.508);
-  --color-slate-900: oklch(96.8% 0.007 247.896);
-  --color-slate-950: oklch(98.4% 0.003 247.858);
-  --color-teal-50: oklch(27.7% 0.046 192.524);
-  --color-teal-100: oklch(38.6% 0.063 188.416);
-  --color-teal-200: oklch(43.7% 0.078 188.216);
-  --color-teal-300: oklch(51.1% 0.096 186.391);
-  --color-teal-400: oklch(60% 0.118 184.704);
-  --color-teal-500: oklch(70.4% 0.14 182.503);
-  --color-teal-600: oklch(77.7% 0.152 181.912);
-  --color-teal-700: oklch(85.5% 0.138 181.071);
-  --color-teal-800: oklch(91% 0.096 180.426);
-  --color-teal-900: oklch(95.3% 0.051 180.801);
-  --color-teal-950: oklch(98.4% 0.014 180.72);
   --color-rose-50: oklch(27.1% 0.105 12.094);
   --color-rose-100: oklch(41% 0.159 10.272);
   --color-rose-200: oklch(45.5% 0.188 13.697);
@@ -85,36 +63,143 @@ html.escuro {
   --color-orange-800: oklch(90.1% 0.076 70.697);
   --color-orange-900: oklch(95.4% 0.038 75.164);
   --color-orange-950: oklch(98% 0.016 73.684);
-  --color-white: oklch(20.8% 0.042 265.755);
+  /* Paleta do gestao-gd (modo escuro): fundo azul-marinho, destaque amarelo. */
+  --color-white: #0a1c31;
+  --color-slate-50: #04111f;
+  --color-slate-100: #0e2440;
+  --color-slate-200: #18324f;
+  --color-slate-300: #24425f;
+  --color-slate-400: #4d6582;
+  --color-slate-500: #8ea1b8;
+  --color-slate-600: #a9b8cc;
+  --color-slate-700: #cfdae6;
+  --color-slate-800: #e1e8f1;
+  --color-slate-900: #e8eef6;
+  --color-slate-950: #f5f8fb;
+  --color-teal-50: #2a2610;
+  --color-teal-100: #3d3510;
+  --color-teal-200: #5a4b0c;
+  --color-teal-300: #8a6d06;
+  --color-teal-400: #c79a05;
+  --color-teal-500: #e9ad00;
+  --color-teal-600: #ffc20e;
+  --color-teal-700: #ffc20e;
+  --color-teal-800: #ffd25a;
+  --color-teal-900: #ffe08a;
+  --color-teal-950: #fff0c2;
+  --marca: #ffc20e;
+  --marca-forte: #ffd24a;
+  --fundo-cartao: #0a1c31;
 }
 }
 
 :root {
   color-scheme: light;
+  /* Paleta do gestao-gd (modo claro). "teal" vira o azul dos links e títulos; o amarelo é só para ação. */
+  --color-slate-50: #f3f5f9;
+  --color-slate-100: #eaeef4;
+  --color-slate-200: #dfe5ee;
+  --color-slate-300: #c9d3e0;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #5f6f84;
+  --color-slate-600: #4b5b70;
+  --color-slate-700: #2c3b50;
+  --color-slate-800: #1a2a40;
+  --color-slate-900: #0d1b2e;
+  --color-slate-950: #06101d;
+  --color-teal-50: #fff6d6;
+  --color-teal-100: #ffeaa3;
+  --color-teal-200: #ffdb66;
+  --color-teal-300: #f5c33a;
+  --color-teal-400: #6d93c2;
+  --color-teal-500: #2f6aad;
+  --color-teal-600: #0b4a8b;
+  --color-teal-700: #0b4a8b;
+  --color-teal-800: #0b3d73;
+  --color-teal-900: #062a52;
+  --color-teal-950: #021b37;
+  --marca: #f5b301;
+  --marca-forte: #ffd24a;
+  --marca-texto: #021b37;
+  --menu: #021b37;
+  --menu-texto: #a9b8cc;
+  --fonte-titulo: var(--font-montserrat), system-ui, sans-serif;
 }
 
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
+  font-family: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
 }
+h1, h2, .titulo { font-family: var(--fonte-titulo); letter-spacing: -0.01em; }
+h1 { font-weight: 700; }
 
 /* Em camada própria: assim classes utilitárias (ex.: faixa colorida border-l-*) podem sobrescrever. */
 @layer components {
+  /* Botão principal: amarelo da marca com texto azul-marinho (igual ao gestao-gd). */
   .botao {
-    @apply inline-flex min-h-12 items-center justify-center rounded-xl bg-teal-700 px-5 text-base font-semibold text-white active:bg-teal-800 disabled:opacity-50;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 text-base font-semibold transition-transform duration-75 active:scale-[0.97] disabled:opacity-50;
+    background: var(--marca);
+    color: var(--marca-texto);
   }
+  .botao:hover { background: var(--marca-forte); }
   .botao-secundario {
-    @apply inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 text-base font-semibold text-slate-800 active:bg-slate-100 disabled:opacity-50;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-transparent px-5 text-base font-semibold text-slate-800 transition-transform duration-75 hover:bg-slate-100 active:scale-[0.97] disabled:opacity-50;
   }
   .botao-perigo {
-    @apply inline-flex min-h-12 items-center justify-center rounded-xl bg-rose-700 px-5 text-base font-semibold text-white active:bg-rose-800 disabled:opacity-50;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-rose-700 px-5 text-base font-semibold text-white transition-transform duration-75 active:scale-[0.97] active:bg-rose-800 disabled:opacity-50;
   }
   .campo {
-    @apply block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/30;
+    @apply block w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-base text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/30;
   }
   .rotulo {
-    @apply mb-1 block text-sm font-medium text-slate-700;
+    @apply mb-1 block text-sm font-medium text-slate-600;
   }
   .cartao {
-    @apply rounded-2xl border border-slate-200 bg-white p-4 shadow-sm;
+    @apply rounded-xl border border-slate-200 bg-white p-4;
+  }
+  /* Selo de situação (pílula colorida) */
+  .selo {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap;
   }
 }
+
+html.escuro { --marca-texto: #021b37; --menu: #021428; --menu-texto: #8ea1b8; }
+
+/* Qualquer botão ou link responde ao toque. */
+button, a, summary { -webkit-tap-highlight-color: transparent; }
+button:not(:disabled):active { transform: scale(0.97); }
+
+/* ---------------- Retorno ao clicar ---------------- */
+/* Barra amarela no topo enquanto a próxima tela carrega */
+.barra-carregando {
+  position: fixed; top: 0; left: 0; z-index: 100; height: 3px; width: 0;
+  background: linear-gradient(90deg, #ffc20e, #ff9500); box-shadow: 0 0 8px #ffc20e;
+  border-radius: 0 3px 3px 0; opacity: 0; pointer-events: none;
+  transition: width 0.3s ease, opacity 0.3s ease;
+}
+.barra-carregando[data-ativa="1"] { opacity: 1; animation: barra-avanca 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards; }
+.barra-carregando[data-ativa="fim"] { opacity: 0; width: 100%; transition: width 0.15s ease, opacity 0.35s ease 0.15s; }
+@keyframes barra-avanca { from { width: 8%; } to { width: 92%; } }
+
+/* Botão enviando: trava, mostra a rodinha e o texto "Salvando…" por cima do texto original */
+[data-enviando] { position: relative; pointer-events: none; cursor: progress; opacity: 0.8; color: transparent !important; }
+[data-enviando] > * { visibility: hidden; }
+[data-enviando]::after {
+  content: attr(data-texto-enviando); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  gap: 0.5rem; color: var(--cor-enviando, currentColor); white-space: nowrap; font-size: inherit;
+}
+[data-enviando]::before {
+  content: ""; position: absolute; top: 50%; left: 0.75rem; width: 1em; height: 1em; margin-top: -0.5em;
+  border: 2px solid var(--cor-enviando, currentColor); border-right-color: transparent; border-radius: 50%;
+  animation: girar 0.7s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* Esboço da tela carregando */
+.esboco { @apply rounded-md bg-slate-200; animation: pulsar 1.2s ease-in-out infinite; }
+@keyframes pulsar { 50% { opacity: 0.45; } }
+
+/* Aviso flutuante ("Salvo", erro) */
+@keyframes entrar-aviso { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+.aviso-flutuante { animation: entrar-aviso 0.2s ease-out; }

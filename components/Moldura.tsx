@@ -1,49 +1,106 @@
 import Link from "next/link";
 import { acessoMedicacao } from "@/lib/sessao-regras";
+import { supabaseServidor } from "@/lib/supabase/server";
+import { limitesDoDia, diaLocal, situacao } from "@/lib/tarefas";
 import type { Perfil } from "@/lib/tipos";
 import BotaoSair from "./BotaoSair";
 import BotaoTema from "./BotaoTema";
-import MenuLateral, { type ItemMenu } from "./MenuLateral";
+import { Logo } from "./Logo";
+import MarcaMenu from "./MarcaMenu";
+import MenuLateral, { type GrupoMenu } from "./MenuLateral";
 
-function itens(perfil: Perfil): ItemMenu[] {
-  const lista: ItemMenu[] = [
-    { href: "/painel", nome: "Painel" },
-    { href: "/agenda", nome: "Agenda" },
-    { href: "/visitas", nome: "Visitas" },
-    { href: "/consultas", nome: "Consultas e exames" },
-    { href: "/medicacao", nome: "Medicação" },
-    { href: "/receitas", nome: "Receitas" },
-    { href: "/prontuario", nome: "Saúde e prontuário" },
-    { href: "/passagem", nome: "Passagem de plantão" },
-    { href: "/cardapio", nome: "Cardápio" },
-    { href: "/nutricao", nome: "Nutrição" },
-    { href: "/tarefas", nome: "Minhas tarefas" },
-    { href: "/admin/modelos", nome: "Tarefas da rotina" },
-    { href: "/admin/residentes", nome: "Residentes" },
+interface Contadores {
+  atrasadas: number;
+  visitasHoje: number;
+  receitasAguardando: number;
+}
+
+function grupos(perfil: Perfil, c: Contadores): GrupoMenu[] {
+  const admin = perfil.papel === "admin";
+  const lista: GrupoMenu[] = [
+    { itens: [{ href: "/painel", nome: "Painel", icone: "painel", contador: c.atrasadas, tom: "vermelho", dica: "Tarefas atrasadas hoje" }] },
+    {
+      titulo: "Dia a dia",
+      itens: [
+        { href: "/tarefas", nome: "Minhas tarefas", icone: "tarefas" },
+        { href: "/passagem", nome: "Passagem de plantão", icone: "passagem" },
+        { href: "/agenda", nome: "Agenda", icone: "agenda" },
+        { href: "/visitas", nome: "Visitas", icone: "visitas", contador: c.visitasHoje, tom: "amarelo", dica: "Visitas marcadas para hoje" },
+      ],
+    },
+    {
+      titulo: "Saúde",
+      itens: [
+        { href: "/prontuario", nome: "Prontuário", icone: "prontuario" },
+        { href: "/medicacao", nome: "Medicação", icone: "medicacao" },
+        { href: "/receitas", nome: "Receitas", icone: "receitas", contador: c.receitasAguardando, tom: "amarelo", dica: "Receitas aguardando aprovação" },
+        { href: "/consultas", nome: "Consultas e exames", icone: "consultas" },
+        { href: "/nutricao", nome: "Nutrição", icone: "nutricao" },
+      ],
+    },
+    {
+      titulo: "Cozinha e rotina",
+      itens: [
+        { href: "/cardapio", nome: "Cardápio", icone: "cardapio" },
+        { href: "/admin/modelos", nome: "Tarefas da rotina", icone: "rotina" },
+      ],
+    },
+    {
+      titulo: "Cadastros",
+      itens: [
+        { href: "/admin/residentes", nome: "Residentes", icone: "residentes" },
+        ...(admin ? [{ href: "/admin/equipe", nome: "Equipe", icone: "equipe" as const }] : []),
+      ],
+    },
   ];
-  if (perfil.papel === "admin") {
-    lista.push(
-      { href: "/admin/equipe", nome: "Equipe" },
-      { href: "/admin/areas", nome: "Áreas" },
-      { href: "/admin/configuracoes", nome: "Configurações" },
-    );
+  if (admin) {
+    lista.push({
+      separado: true,
+      itens: [{ href: "/admin/configuracoes", nome: "Configurações", icone: "configuracoes", tambem: ["/admin/areas"] }],
+    });
   }
   return lista;
 }
 
-/**
- * Estrutura das telas. Gestores têm menu lateral (fixo no computador, gaveta no celular).
- * Colaboradores têm só uma barra simples no topo, sem menu.
- */
-export default function Moldura({ perfil, atual, children }: { perfil: Perfil; atual: string; children: React.ReactNode }) {
-  const rodape = (
-    <div className="flex items-center justify-between gap-2 text-sm text-slate-600">
-      <BotaoTema />
-      <BotaoSair />
-    </div>
-  );
+/** Números das bolinhas do menu. Se o banco falhar, o menu aparece sem números. */
+async function contar(): Promise<Contadores> {
+  const zero = { atrasadas: 0, visitasHoje: 0, receitasAguardando: 0 };
+  try {
+    const sb = await supabaseServidor();
+    const { inicio, fim } = limitesDoDia(diaLocal(new Date()));
+    const [{ data: tarefas }, { count: visitas }, { count: receitas }] = await Promise.all([
+      sb.from("tarefas").select("prazo, tolerancia_min, status").eq("status", "pendente").gte("prazo", inicio).lt("prazo", fim),
+      sb.from("visitas").select("id", { count: "exact", head: true }).eq("status", "agendada").gte("inicio", inicio).lt("inicio", fim),
+      sb.from("prescricoes").select("id", { count: "exact", head: true }).eq("status", "aguardando"),
+    ]);
+    const agora = new Date();
+    return {
+      atrasadas: (tarefas ?? []).filter((t) => situacao(t, agora) === "atrasada").length,
+      visitasHoje: visitas ?? 0,
+      receitasAguardando: receitas ?? 0,
+    };
+  } catch {
+    return zero;
+  }
+}
 
+async function nomeInstituicao(): Promise<string> {
+  try {
+    const sb = await supabaseServidor();
+    const { data } = await sb.from("config_instituicao").select("nome").maybeSingle();
+    return data?.nome || "ILPI";
+  } catch {
+    return "ILPI";
+  }
+}
+
+/**
+ * Estrutura das telas, no visual do gestao-gd. Gestores têm menu lateral azul-marinho agrupado
+ * (fixo no computador, gaveta no celular). Colaboradores têm uma barra no topo com abas.
+ */
+export default async function Moldura({ perfil, atual, children }: { perfil: Perfil; atual: string; children: React.ReactNode }) {
   if (perfil.papel === "colaborador") {
+    const instituicao = await nomeInstituicao();
     const med = acessoMedicacao(perfil);
     const abas = [
       { href: "/tarefas", nome: "Tarefas" },
@@ -56,15 +113,19 @@ export default function Moldura({ perfil, atual, children }: { perfil: Perfil; a
     ];
     return (
       <>
-        <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <MarcaMenu tipo="abas" />
+        <header className="sticky top-0 z-10 bg-[var(--menu)] text-[#fff] shadow-sm">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2">
-            <span className="font-bold text-teal-800">ILPI</span>
+            <span className="flex min-w-0 items-center gap-2 font-[family-name:var(--fonte-titulo)] font-bold">
+              <Logo />
+              <span className="truncate">{instituicao}</span>
+            </span>
             <details className="relative">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg px-2 text-sm text-slate-700 [&::-webkit-details-marker]:hidden">
-                <span className="max-w-48 truncate">{perfil.nome}</span>
-                <span aria-hidden="true" className="text-slate-400">▾</span>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg px-2 text-sm text-[var(--menu-texto)] [&::-webkit-details-marker]:hidden">
+                <span className="max-w-40 truncate">{perfil.nome}</span>
+                <span aria-hidden="true">▾</span>
               </summary>
-              <div className="absolute right-0 mt-1 w-56 space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+              <div className="absolute right-0 mt-1 w-56 space-y-3 rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-lg">
                 <div>
                   <p className="mb-1 text-xs font-medium text-slate-500">Aparência</p>
                   <BotaoTema />
@@ -82,8 +143,8 @@ export default function Moldura({ perfil, atual, children }: { perfil: Perfil; a
                   key={a.href}
                   href={a.href}
                   prefetch={false}
-                  className={`flex min-h-10 flex-1 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold ${
-                    atual === a.href ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-700"
+                  className={`flex min-h-10 flex-1 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-transform active:scale-[0.97] ${
+                    atual === a.href ? "bg-[#ffc20e] text-[#021b37]" : "bg-white/5 text-[var(--menu-texto)] hover:bg-white/10 hover:text-[#fff]"
                   }`}
                 >
                   {a.nome}
@@ -97,9 +158,23 @@ export default function Moldura({ perfil, atual, children }: { perfil: Perfil; a
     );
   }
 
+  const [contadores, instituicao] = await Promise.all([contar(), nomeInstituicao()]);
   return (
     <div className="md:pl-60">
-      <MenuLateral itens={itens(perfil)} atual={atual} nome={perfil.nome} rodape={rodape} />
+      <MarcaMenu tipo="lateral" />
+      <MenuLateral
+        grupos={grupos(perfil, contadores)}
+        atual={atual}
+        instituicao={instituicao}
+        usuario={perfil.nome}
+        papel={perfil.papel === "admin" ? "Administrador" : "Supervisor"}
+        acoes={
+          <>
+            <BotaoTema icone />
+            <BotaoSair icone />
+          </>
+        }
+      />
       {children}
     </div>
   );

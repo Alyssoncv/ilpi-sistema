@@ -41,7 +41,7 @@ export default function EnviarAnexo({ consultaId }: { consultaId: string }) {
   }
 
   return (
-    <form onSubmit={enviar} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+    <form onSubmit={enviar} data-sem-retorno className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
       <label>
         <span className="rotulo">Foto ou PDF</span>
         <input

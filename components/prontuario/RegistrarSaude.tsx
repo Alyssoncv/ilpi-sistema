@@ -117,7 +117,7 @@ export default function RegistrarSaude({
   const comErro = fila.filter((r) => r.erro_definitivo);
 
   return (
-    <form onSubmit={salvar} className="space-y-3">
+    <form onSubmit={salvar} data-sem-retorno className="space-y-3">
       {!complementa && (
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
           {(["sinais", "anotacao"] as const).map((a) => (
