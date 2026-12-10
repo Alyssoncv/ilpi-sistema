@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabaseNavegador } from "@/lib/supabase/client";
 import { usuarioParaEmail } from "@/lib/tarefas";
 
@@ -10,6 +10,14 @@ export default function Login() {
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    // Login válido, mas sem perfil ativo no sistema: encerra a sessão e explica.
+    if (new URLSearchParams(window.location.search).get("erro") === "inativo") {
+      supabaseNavegador().auth.signOut();
+      setErro("Seu usuário não tem acesso ativo ao sistema. Fale com o administrador.");
+    }
+  }, []);
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
