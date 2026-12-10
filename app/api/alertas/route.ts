@@ -37,9 +37,12 @@ export async function POST(req: Request) {
   // MAN vencida: um aviso por dia para a nutricionista.
   const { data: manBruto } = await sb.rpc("aviso_man_pendente");
   const man = (manBruto ?? []) as { dia: string; qtd: number; perfil_id: string }[];
-  if (!lista.length && !saude.length && !cardapio.length && !man.length) return Response.json({ tarefas: 0, saude: 0, enviados: 0 });
+  // Estoque: contagem de controlados que não bateu com o sistema.
+  const { data: estoqueBruto } = await sb.rpc("alertas_estoque_pendentes");
+  const estoque = (estoqueBruto ?? []) as { movimento_id: string; residente_id: string; titulo: string; corpo: string; perfil_id: string }[];
+  if (!lista.length && !saude.length && !cardapio.length && !man.length && !estoque.length) return Response.json({ tarefas: 0, saude: 0, enviados: 0 });
 
-  const perfis = [...new Set([...lista.map((p) => p.perfil_id), ...saude.map((s) => s.perfil_id), ...cardapio.map((c) => c.perfil_id), ...man.map((m) => m.perfil_id)])];
+  const perfis = [...new Set([...lista.map((p) => p.perfil_id), ...saude.map((s) => s.perfil_id), ...cardapio.map((c) => c.perfil_id), ...man.map((m) => m.perfil_id), ...estoque.map((e) => e.perfil_id)])];
   const { data: inscricoes } = await sb.from("push_inscricoes").select("id, perfil_id, endpoint, p256dh, auth").in("perfil_id", perfis);
 
   let enviados = 0;
@@ -91,6 +94,19 @@ export async function POST(req: Request) {
       }
     }
   }
+  for (const item of estoque) {
+    const corpo = JSON.stringify({ titulo: item.titulo, corpo: item.corpo, url: `/estoque/${item.residente_id}`, tag: item.movimento_id });
+    for (const i of (inscricoes ?? []).filter((x) => x.perfil_id === item.perfil_id)) {
+      try {
+        await webpush.sendNotification({ endpoint: i.endpoint, keys: { p256dh: i.p256dh, auth: i.auth } }, corpo, { TTL: 3600 * 6 });
+        enviados++;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) vencidas.push(i.id);
+      }
+    }
+  }
+  if (estoque.length) await sb.rpc("marcar_alertas_estoque", { p_movimentos: [...new Set(estoque.map((e) => e.movimento_id))] });
   for (const item of man) {
     const corpo = JSON.stringify({
       titulo: "MAN vencida",

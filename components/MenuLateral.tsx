@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Apple,
+  Boxes,
   ArrowLeftRight,
   CalendarDays,
   ClipboardList,
@@ -33,6 +34,7 @@ const ICONES = {
   prontuario: HeartPulse,
   medicacao: Pill,
   receitas: FileText,
+  estoque: Boxes,
   consultas: Stethoscope,
   nutricao: Apple,
   cardapio: UtensilsCrossed,

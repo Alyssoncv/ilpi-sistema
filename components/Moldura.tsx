@@ -13,6 +13,7 @@ interface Contadores {
   atrasadas: number;
   visitasHoje: number;
   receitasAguardando: number;
+  pedirRemedio: number;
 }
 
 function grupos(perfil: Perfil, c: Contadores): GrupoMenu[] {
@@ -34,6 +35,7 @@ function grupos(perfil: Perfil, c: Contadores): GrupoMenu[] {
         { href: "/prontuario", nome: "Prontuário", icone: "prontuario" },
         { href: "/medicacao", nome: "Medicação", icone: "medicacao" },
         { href: "/receitas", nome: "Receitas", icone: "receitas", contador: c.receitasAguardando, tom: "amarelo", dica: "Receitas aguardando aprovação" },
+        { href: "/estoque", nome: "Estoque", icone: "estoque", contador: c.pedirRemedio, tom: "vermelho", dica: "Remédios para pedir" },
         { href: "/consultas", nome: "Consultas e exames", icone: "consultas" },
         { href: "/nutricao", nome: "Nutrição", icone: "nutricao" },
       ],
@@ -64,20 +66,22 @@ function grupos(perfil: Perfil, c: Contadores): GrupoMenu[] {
 
 /** Números das bolinhas do menu. Se o banco falhar, o menu aparece sem números. */
 async function contar(): Promise<Contadores> {
-  const zero = { atrasadas: 0, visitasHoje: 0, receitasAguardando: 0 };
+  const zero = { atrasadas: 0, visitasHoje: 0, receitasAguardando: 0, pedirRemedio: 0 };
   try {
     const sb = await supabaseServidor();
     const { inicio, fim } = limitesDoDia(diaLocal(new Date()));
-    const [{ data: tarefas }, { count: visitas }, { count: receitas }] = await Promise.all([
+    const [{ data: tarefas }, { count: visitas }, { count: receitas }, { data: estoque }] = await Promise.all([
       sb.from("tarefas").select("prazo, tolerancia_min, status").eq("status", "pendente").gte("prazo", inicio).lt("prazo", fim),
       sb.from("visitas").select("id", { count: "exact", head: true }).eq("status", "agendada").gte("inicio", inicio).lt("inicio", fim),
       sb.from("prescricoes").select("id", { count: "exact", head: true }).eq("status", "aguardando"),
+      sb.rpc("estoque_resumo"),
     ]);
     const agora = new Date();
     return {
       atrasadas: (tarefas ?? []).filter((t) => situacao(t, agora) === "atrasada").length,
       visitasHoje: visitas ?? 0,
       receitasAguardando: receitas ?? 0,
+      pedirRemedio: ((estoque ?? []) as { pedir: boolean }[]).filter((e) => e.pedir).length,
     };
   } catch {
     return zero;
@@ -105,7 +109,7 @@ export default async function Moldura({ perfil, atual, children }: { perfil: Per
     const abas = [
       { href: "/tarefas", nome: "Tarefas" },
       ...(med.ver ? [{ href: "/medicacao", nome: "Medicação" }] : []),
-      ...(med.aprovar ? [{ href: "/receitas", nome: "Receitas" }] : []),
+      ...(med.aprovar ? [{ href: "/receitas", nome: "Receitas" }, { href: "/estoque", nome: "Estoque" }] : []),
       { href: "/prontuario", nome: "Saúde" },
       { href: "/passagem", nome: "Plantão" },
       { href: "/cardapio", nome: "Cardápio" },
