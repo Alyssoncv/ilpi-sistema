@@ -4,7 +4,7 @@ import Avisos from "@/components/Avisos";
 import Moldura from "@/components/Moldura";
 import RegistrarSaude from "@/components/prontuario/RegistrarSaude";
 import { acessoMedicacao, exigirPerfil } from "@/lib/sessao";
-import { veProntuario } from "@/lib/sessao-regras";
+import { podeEditarFicha, veProntuario } from "@/lib/sessao-regras";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { SINAIS, type Faixas, type TipoSinal } from "@/lib/prontuario";
 import { NOMES_RESULTADO, type ResultadoDose } from "@/lib/medicacao";
@@ -196,11 +196,21 @@ export default async function ProntuarioResidente({
               nutrição
             </Link>
           </p>
-          {perfil.papel === "admin" && (
-            <Link href={`/admin/residentes/${id}`} className="text-teal-800 underline sm:col-span-2">
-              Editar dados do residente
+          <div className="flex flex-wrap gap-2 pt-1 sm:col-span-2">
+            {podeEditarFicha(perfil) && (
+              <Link href={`/prontuario/${id}/ficha`} className="botao-secundario">
+                Ficha de admissão
+              </Link>
+            )}
+            <Link href={`/prontuario/${id}/dependencia`} className="botao-secundario">
+              Grau de dependência
             </Link>
-          )}
+            {perfil.papel === "admin" && (
+              <Link href={`/admin/residentes/${id}`} className="botao-secundario">
+                Editar cadastro
+              </Link>
+            )}
+          </div>
         </section>
 
         <section className="cartao">

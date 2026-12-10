@@ -29,3 +29,8 @@ export function veProntuario(p: Perfil): boolean {
 export function podeRegistrarNutricao(p: Perfil): boolean {
   return p.papel !== "colaborador" || !!p.nutricionista;
 }
+
+/** Ficha de admissão e avaliação de dependência: gestores e a enfermeira/RT (aprova receitas). */
+export function podeEditarFicha(p: Perfil): boolean {
+  return p.papel !== "colaborador" || !!p.aprova_receitas;
+}
