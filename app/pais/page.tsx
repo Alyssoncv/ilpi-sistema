@@ -154,7 +154,7 @@ export default async function Pais({ searchParams }: { searchParams: Promise<{ a
   const pct = (n: number) => (p.total ? `${Math.round((n / p.total) * 100)}%` : "");
 
   return (
-    <Moldura perfil={perfil} atual="/pais">
+    <Moldura perfil={perfil} atual="/relatorios">
       <main className="mx-auto max-w-4xl space-y-4 p-4 pb-16 print:max-w-none print:p-0">
         <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
           <div>

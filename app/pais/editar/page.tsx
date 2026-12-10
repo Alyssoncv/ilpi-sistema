@@ -48,7 +48,7 @@ export default async function EditarPais({ searchParams }: { searchParams: Promi
   const metas = [...p.metas, ...Array.from({ length: 2 }, () => ({ meta: "", medida: "", prazo: "", responsavel: "" }))];
 
   return (
-    <Moldura perfil={perfil} atual="/pais">
+    <Moldura perfil={perfil} atual="/relatorios">
       <main className="mx-auto max-w-4xl space-y-4 p-4 pb-16">
         <Link href="/pais" className="text-sm font-semibold text-teal-800">
           ← PAIS

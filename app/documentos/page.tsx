@@ -50,7 +50,7 @@ export default async function Documentos({ searchParams }: { searchParams: Promi
   const mostrarForm = pode && (renovar || sp.novo === "1");
 
   return (
-    <Moldura perfil={perfil} atual="/documentos">
+    <Moldura perfil={perfil} atual="/relatorios">
       <main className="mx-auto max-w-5xl space-y-4 p-4 pb-16">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>

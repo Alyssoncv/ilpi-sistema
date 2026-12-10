@@ -73,7 +73,7 @@ export default async function PaginaIndicadores({ searchParams }: { searchParams
   const quando = (t: string) => new Date(t).toLocaleString("pt-BR", { timeZone: FUSO, dateStyle: "short", timeStyle: "short" });
 
   return (
-    <Moldura perfil={perfil} atual="/indicadores">
+    <Moldura perfil={perfil} atual="/relatorios">
       <main className="mx-auto max-w-6xl space-y-4 p-4 pb-16 print:max-w-none print:p-0">
         <style>{"@media print { @page { size: A4 landscape; margin: 10mm; } }"}</style>
         <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">

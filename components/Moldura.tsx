@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { acessoMedicacao, podeIndicadores, podeVerDocumentos } from "@/lib/sessao-regras";
+import { acessoMedicacao } from "@/lib/sessao-regras";
 import { supabaseServidor } from "@/lib/supabase/server";
 import { limitesDoDia, diaLocal, situacao } from "@/lib/tarefas";
 import type { Perfil } from "@/lib/tipos";
@@ -27,6 +27,7 @@ function grupos(perfil: Perfil, c: Contadores): GrupoMenu[] {
         { href: "/cuidados", nome: "Registros do dia", icone: "cuidados", tambem: ["/cuidados/atividades", "/cuidados/planilhas"] },
         { href: "/passagem", nome: "Passagem de plantão", icone: "passagem" },
         { href: "/agenda", nome: "Agenda", icone: "agenda" },
+        { href: "/familia", nome: "Família (WhatsApp)", icone: "familia" },
         { href: "/visitas", nome: "Visitas", icone: "visitas", contador: c.visitasHoje, tom: "amarelo", dica: "Visitas marcadas para hoje" },
       ],
     },
@@ -39,11 +40,8 @@ function grupos(perfil: Perfil, c: Contadores): GrupoMenu[] {
         { href: "/estoque", nome: "Estoque", icone: "estoque", contador: c.pedirRemedio, tom: "vermelho", dica: "Remédios para pedir" },
         { href: "/consultas", nome: "Consultas e exames", icone: "consultas" },
         { href: "/vacinas", nome: "Vacinação", icone: "vacinas" },
-        ...(podeIndicadores(perfil) ? [{ href: "/indicadores", nome: "Indicadores RDC 502", icone: "indicadores" as const }] : []),
-        { href: "/pais", nome: "PAIS", icone: "pais", tambem: ["/pais/editar"] },
-        { href: "/contingencia", nome: "Plano de contingência", icone: "contingencia", tambem: ["/contingencia/editar"] },
-        ...(podeVerDocumentos(perfil) ? [{ href: "/documentos", nome: "Documentos da ILPI", icone: "documentos" as const }] : []),
         { href: "/nutricao", nome: "Nutrição", icone: "nutricao" },
+        { href: "/relatorios", nome: "Relatórios", icone: "relatorios" },
       ],
     },
     {
@@ -116,11 +114,10 @@ export default async function Moldura({ perfil, atual, children }: { perfil: Per
       { href: "/tarefas", nome: "Tarefas" },
       { href: "/cuidados", nome: "Cuidados" },
       ...(med.ver ? [{ href: "/medicacao", nome: "Medicação" }] : []),
-      ...(med.aprovar ? [{ href: "/receitas", nome: "Receitas" }, { href: "/estoque", nome: "Estoque" }, { href: "/vacinas", nome: "Vacinas" }, { href: "/indicadores", nome: "Indicadores" }, { href: "/pais", nome: "PAIS" }] : []),
+      ...(med.aprovar ? [{ href: "/receitas", nome: "Receitas" }, { href: "/estoque", nome: "Estoque" }, { href: "/vacinas", nome: "Vacinas" }, { href: "/familia", nome: "Família" }] : []),
       { href: "/prontuario", nome: "Saúde" },
       { href: "/passagem", nome: "Plantão" },
-      { href: "/contingencia", nome: "Emergência" },
-      ...(podeVerDocumentos(perfil) ? [{ href: "/documentos", nome: "Documentos" }] : []),
+      { href: "/relatorios", nome: "Relatórios" },
       { href: "/cardapio", nome: "Cardápio" },
       ...(perfil.nutricionista ? [{ href: "/nutricao", nome: "Nutrição" }] : []),
     ];

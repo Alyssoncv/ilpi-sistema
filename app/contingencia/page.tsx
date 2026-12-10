@@ -36,7 +36,7 @@ export default async function Contingencia({ searchParams }: { searchParams: Pro
   const precisamAjuda = evac.filter((r) => ["acamado", "cadeira", "ajuda"].includes(r.locomocao)).length;
 
   return (
-    <Moldura perfil={perfil} atual="/contingencia">
+    <Moldura perfil={perfil} atual="/relatorios">
       <main className="mx-auto max-w-4xl space-y-4 p-4 pb-16 print:max-w-none print:p-0">
         <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
           <div>

@@ -8,6 +8,8 @@ import { supabaseServidor } from "@/lib/supabase/server";
 import { diaLocal, horaLocal, limitesDoDia, primeiraMaiuscula } from "@/lib/tarefas";
 import { agendarVisita, mudarStatusVisita, presencaVisita } from "../agenda/acoes";
 import { lerConfig } from "../agenda/dados";
+import { linkWhatsApp } from "@/lib/estoque";
+import { textoVisita } from "@/lib/familia";
 
 interface Visita {
   id: string;
@@ -38,7 +40,7 @@ export default async function Visitas({
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(sp.dia ?? "") ? sp.dia! : diaLocal(new Date());
   const { inicio, fim } = limitesDoDia(dia);
   const sb = await supabaseServidor();
-  const [cfg, { data: vis }, { data: residentes }, { data: areas }, { data: equipe }] = await Promise.all([
+  const [cfg, { data: vis }, { data: residentes }, { data: areas }, { data: equipe }, { data: inst }] = await Promise.all([
     lerConfig(),
     sb
       .from("visitas")
@@ -49,6 +51,7 @@ export default async function Visitas({
     sb.from("residentes").select("id, nome, quarto").eq("ativo", true).order("nome"),
     sb.from("areas").select("id, nome").eq("ativa", true).order("nome"),
     sb.from("perfis").select("id, nome, papel").eq("ativo", true).neq("papel", "admin").order("nome"),
+    sb.from("config_instituicao").select("nome").maybeSingle(),
   ]);
   const areaPadrao = (areas ?? []).find((a) => a.id === cfg.area_preparo_visita_id)?.nome;
   const supervisores = (equipe ?? []).filter((p) => p.papel === "supervisor");
@@ -242,6 +245,16 @@ export default async function Visitas({
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-2">
+                {v.status === "agendada" && v.telefone && linkWhatsApp(v.telefone, "") && (
+                  <a
+                    href={linkWhatsApp(v.telefone, textoVisita({ instituicao: inst?.nome ?? "ILPI", residente: v.residente?.nome ?? "", destinatario: v.visitante_nome, dia: dia.split("-").reverse().slice(0, 2).join("/"), hora: horaLocal(v.inicio) }))!}
+                    target="_blank"
+                    rel="noopener"
+                    className="botao-secundario !min-h-10"
+                  >
+                    Confirmar no WhatsApp
+                  </a>
+                )}
                 {v.status === "agendada" && (
                   <form action={presencaVisita}>
                     <input type="hidden" name="id" value={v.id} />

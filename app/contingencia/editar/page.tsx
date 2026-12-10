@@ -20,7 +20,7 @@ export default async function EditarContingencia({ searchParams }: { searchParam
   const contatos = [...(d.contatos?.length ? d.contatos : CONTATOS_PADRAO), { nome: "", telefone: "" }, { nome: "", telefone: "" }];
 
   return (
-    <Moldura perfil={perfil} atual="/contingencia">
+    <Moldura perfil={perfil} atual="/relatorios">
       <main className="mx-auto max-w-4xl space-y-4 p-4 pb-16">
         <Link href="/contingencia" className="text-sm font-semibold text-teal-800">
           ← Plano de contingência

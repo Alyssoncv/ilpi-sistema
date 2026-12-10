@@ -65,7 +65,7 @@ export default async function Sentinela({
   );
 
   return (
-    <Moldura perfil={perfil} atual="/indicadores">
+    <Moldura perfil={perfil} atual="/relatorios">
       <main className="mx-auto max-w-3xl space-y-4 p-4 pb-16 print:max-w-none print:p-0">
         <div className="space-y-1 print:hidden">
           <Link href="/indicadores" className="text-sm font-semibold text-teal-800">
