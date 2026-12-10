@@ -13,6 +13,8 @@ function itens(perfil: Perfil): ItemMenu[] {
     { href: "/consultas", nome: "Consultas e exames" },
     { href: "/medicacao", nome: "Medicação" },
     { href: "/receitas", nome: "Receitas" },
+    { href: "/prontuario", nome: "Saúde e prontuário" },
+    { href: "/passagem", nome: "Passagem de plantão" },
     { href: "/tarefas", nome: "Minhas tarefas" },
     { href: "/admin/modelos", nome: "Tarefas da rotina" },
     { href: "/admin/residentes", nome: "Residentes" },
@@ -45,6 +47,8 @@ export default function Moldura({ perfil, atual, children }: { perfil: Perfil; a
       { href: "/tarefas", nome: "Tarefas" },
       ...(med.ver ? [{ href: "/medicacao", nome: "Medicação" }] : []),
       ...(med.aprovar ? [{ href: "/receitas", nome: "Receitas" }] : []),
+      { href: "/prontuario", nome: "Saúde" },
+      { href: "/passagem", nome: "Plantão" },
     ];
     return (
       <>
@@ -68,13 +72,13 @@ export default function Moldura({ perfil, atual, children }: { perfil: Perfil; a
             </details>
           </div>
           {abas.length > 1 && (
-            <nav className="mx-auto flex max-w-5xl gap-1 px-3 pb-2">
+            <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 pb-2">
               {abas.map((a) => (
                 <Link
                   key={a.href}
                   href={a.href}
                   prefetch={false}
-                  className={`flex min-h-10 flex-1 items-center justify-center rounded-lg text-sm font-semibold ${
+                  className={`flex min-h-10 flex-1 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold ${
                     atual === a.href ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-700"
                   }`}
                 >

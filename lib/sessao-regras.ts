@@ -19,3 +19,8 @@ export function acessoMedicacao(p: Perfil) {
   return { darDose, aprovar, cadastrar: p.papel !== "colaborador" || aprovar, ver: darDose || aprovar };
 }
 
+
+/** Prontuário completo: gestores, enfermeira e quem dá medicação. Os demais só registram. */
+export function veProntuario(p: Perfil): boolean {
+  return p.papel !== "colaborador" || acessoMedicacao(p).ver;
+}

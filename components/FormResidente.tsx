@@ -7,6 +7,9 @@ export interface Residente {
   quarto: string | null;
   grau_dependencia: number | null;
   alergias: string | null;
+  diagnosticos?: string | null;
+  plano_saude?: string | null;
+  cartao_sus?: string | null;
   responsavel_nome: string | null;
   responsavel_telefone: string | null;
   autoriza_foto: boolean;
@@ -42,6 +45,18 @@ export default function FormResidente({ r }: { r?: Residente }) {
       <label>
         <span className="rotulo">Alergias</span>
         <input name="alergias" className="campo" defaultValue={r?.alergias ?? ""} />
+      </label>
+      <label>
+        <span className="rotulo">Doenças / diagnósticos</span>
+        <input name="diagnosticos" className="campo" defaultValue={r?.diagnosticos ?? ""} placeholder="Ex.: hipertensão, diabetes, Alzheimer" />
+      </label>
+      <label>
+        <span className="rotulo">Plano de saúde</span>
+        <input name="plano_saude" className="campo" defaultValue={r?.plano_saude ?? ""} />
+      </label>
+      <label>
+        <span className="rotulo">Cartão SUS</span>
+        <input name="cartao_sus" className="campo" defaultValue={r?.cartao_sus ?? ""} inputMode="numeric" />
       </label>
       <label>
         <span className="rotulo">Responsável</span>

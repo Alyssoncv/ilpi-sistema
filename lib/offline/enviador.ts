@@ -50,3 +50,13 @@ export async function enviarDoseSupabase(d: import("./filaDoses").DosePendente):
   if (CODIGOS_DEFINITIVOS.has(error.code)) throw new ErroDefinitivo(error.message);
   throw new Error(error.message);
 }
+
+/** Envia sinal vital ou anotação. Registro já enviado antes (mesmo client_id) conta como sucesso. */
+export async function enviarSaudeSupabase(r: import("./filaSaude").RegistroSaude): Promise<void> {
+  const { error } = await supabaseNavegador()
+    .from(r.tabela)
+    .insert({ ...r.dados, client_id: r.client_id });
+  if (!error || error.code === "23505") return;
+  if (CODIGOS_DEFINITIVOS.has(error.code) || error.code === "23502" || error.code === "22003") throw new ErroDefinitivo(error.message);
+  throw new Error(error.message);
+}
