@@ -50,6 +50,27 @@ export default async function Estoque({ searchParams }: { searchParams: Promise<
         </header>
         <Avisos aviso={sp.aviso} erro={sp.erro ?? (error ? "Não foi possível carregar o estoque." : undefined)} />
 
+        {semLigacao.size > 0 && (
+          <section className="cartao space-y-3 border-l-4 border-l-amber-500">
+            <div>
+              <h2 className="text-lg font-bold">Para começar: ligue os remédios ao estoque</h2>
+              <p className="text-sm text-slate-600">
+                Estes residentes têm remédios em uso que ainda não estão no estoque. Abra cada um, ligue os remédios e registre a entrada do que tem no armário.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2">
+              {[...semLigacao.entries()].map(([rid, n]) => (
+                <Link key={rid} href={`/estoque/${rid}`} className="botao justify-between">
+                  <span>{(residentes ?? []).find((r) => r.id === rid)?.nome}</span>
+                  <span className="text-sm font-normal">
+                    {n === 1 ? "1 remédio para ligar" : `${n} remédios para ligar`} ›
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         <section className="space-y-2">
           <h2 className="text-lg font-bold">Pedir remédio {pedir.size > 0 && <span className="text-rose-700">({[...pedir.values()].flat().length})</span>}</h2>
           {pedir.size === 0 && <p className="cartao text-slate-600">Nenhum remédio perto de acabar.</p>}
@@ -140,14 +161,18 @@ export default async function Estoque({ searchParams }: { searchParams: Promise<
 
         <section className="space-y-2">
           <h2 className="text-lg font-bold">Por residente</h2>
+          <p className="text-sm text-slate-600">Toque no residente para ver o estoque dele, registrar entradas e fazer a contagem.</p>
           <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
             {(residentes ?? []).map((r) => (
               <li key={r.id}>
                 <Link href={`/estoque/${r.id}`} className="flex min-h-12 items-center justify-between gap-3 px-4 py-2 hover:bg-slate-50">
                   <span className="font-medium">{r.nome}</span>
-                  <span className="text-right text-sm text-slate-600">
-                    {qtdItens.get(r.id) ? `${qtdItens.get(r.id)} no estoque` : "Nada no estoque"}
-                    {semLigacao.get(r.id) && <span className="block text-amber-800">{semLigacao.get(r.id)} sem estoque ligado</span>}
+                  <span className="flex items-center gap-3">
+                    <span className="text-right text-sm text-slate-600">
+                      {qtdItens.get(r.id) ? `${qtdItens.get(r.id)} no estoque` : "Nada no estoque"}
+                      {semLigacao.get(r.id) && <span className="block text-amber-800">{semLigacao.get(r.id)} para ligar</span>}
+                    </span>
+                    <span className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-teal-800">Abrir ›</span>
                   </span>
                 </Link>
               </li>
