@@ -5,7 +5,13 @@
 import { createStore, del, entries, get, set, type UseStore } from "idb-keyval";
 import { ErroDefinitivo } from "./fila";
 
-export type TabelaSaude = "sinais_vitais" | "registros_prontuario";
+export type TabelaSaude =
+  | "sinais_vitais"
+  | "registros_prontuario"
+  | "registros_alimentacao"
+  | "registros_hidratacao"
+  | "registros_higiene"
+  | "registros_decubito";
 
 export interface RegistroSaude {
   client_id: string;

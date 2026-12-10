@@ -24,6 +24,7 @@ function grupos(perfil: Perfil, c: Contadores): GrupoMenu[] {
       titulo: "Dia a dia",
       itens: [
         { href: "/tarefas", nome: "Minhas tarefas", icone: "tarefas" },
+        { href: "/cuidados", nome: "Registros do dia", icone: "cuidados", tambem: ["/cuidados/atividades", "/cuidados/planilhas"] },
         { href: "/passagem", nome: "Passagem de plantão", icone: "passagem" },
         { href: "/agenda", nome: "Agenda", icone: "agenda" },
         { href: "/visitas", nome: "Visitas", icone: "visitas", contador: c.visitasHoje, tom: "amarelo", dica: "Visitas marcadas para hoje" },
@@ -108,6 +109,7 @@ export default async function Moldura({ perfil, atual, children }: { perfil: Per
     const med = acessoMedicacao(perfil);
     const abas = [
       { href: "/tarefas", nome: "Tarefas" },
+      { href: "/cuidados", nome: "Cuidados" },
       ...(med.ver ? [{ href: "/medicacao", nome: "Medicação" }] : []),
       ...(med.aprovar ? [{ href: "/receitas", nome: "Receitas" }, { href: "/estoque", nome: "Estoque" }] : []),
       { href: "/prontuario", nome: "Saúde" },

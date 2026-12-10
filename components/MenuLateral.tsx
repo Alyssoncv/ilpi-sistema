@@ -9,6 +9,7 @@ import {
   CalendarDays,
   ClipboardList,
   FileText,
+  HandHeart,
   HeartPulse,
   IdCard,
   LayoutDashboard,
@@ -28,6 +29,7 @@ import { Logo } from "./Logo";
 const ICONES = {
   painel: LayoutDashboard,
   tarefas: ListChecks,
+  cuidados: HandHeart,
   passagem: ArrowLeftRight,
   agenda: CalendarDays,
   visitas: Users,
