@@ -15,6 +15,7 @@ import {
 } from "@/lib/tarefas";
 import { NOMES_FOTO, NOMES_STATUS, type Perfil, type Tarefa } from "@/lib/tipos";
 import RegistrarTarefa from "./RegistrarTarefa";
+import AtivarAlertas from "@/components/AtivarAlertas";
 
 const CAMPOS =
   "id, titulo, instrucoes, area_id, turno, residente_id, responsavel_id, local, prazo, tolerancia_min, exige_foto, status, residente:residentes(nome, quarto), area:areas(nome)";
@@ -47,7 +48,8 @@ export default function ListaTarefas({ perfil }: { perfil: Perfil }) {
     const hoje = diaLocal(new Date());
     const ontem = diaLocal(new Date(Date.now() - 24 * 60 * 60_000));
     const { inicio } = limitesDoDia(ontem);
-    const { fim } = limitesDoDia(hoje);
+    // Até 7 dias à frente: visitas e consultas marcadas com antecedência já aparecem.
+    const { fim } = limitesDoDia(diaLocal(new Date(Date.now() + 7 * 24 * 60 * 60_000)));
     const { data, error } = await supabaseNavegador()
       .from("tarefas")
       .select(CAMPOS)
@@ -130,7 +132,20 @@ export default function ListaTarefas({ perfil }: { perfil: Perfil }) {
     () => tarefas.map((t) => (naFila.has(t.id) ? { ...t, status: "realizada" as const } : t)),
     [tarefas, naFila],
   );
-  const grupos = useMemo(() => agruparPorSituacao(visiveis, agora), [visiveis, agora]);
+  const fimDeHoje = useMemo(() => limitesDoDia(diaLocal(agora)).fim, [agora]);
+  const grupos = useMemo(
+    () => agruparPorSituacao(visiveis.filter((t) => t.prazo < fimDeHoje), agora),
+    [visiveis, agora, fimDeHoje],
+  );
+  const proximos = useMemo(() => {
+    const porDia = new Map<string, TarefaLista[]>();
+    for (const t of visiveis) {
+      if (t.prazo < fimDeHoje) continue;
+      const dia = diaLocal(new Date(t.prazo));
+      porDia.set(dia, [...(porDia.get(dia) ?? []), t]);
+    }
+    return [...porDia.entries()];
+  }, [visiveis, fimDeHoje]);
   const comErro = fila.filter((r) => r.erro_definitivo);
   const aguardando = fila.length - comErro.length;
 
@@ -181,6 +196,8 @@ export default function ListaTarefas({ perfil }: { perfil: Perfil }) {
         )}
       </div>
 
+      <AtivarAlertas perfilId={perfil.id} />
+
       {comErro.length > 0 && (
         <section className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
           <p className="font-semibold">Registros que não puderam ser enviados. Avise o supervisor.</p>
@@ -200,6 +217,10 @@ export default function ListaTarefas({ perfil }: { perfil: Perfil }) {
             </div>
           ))}
         </section>
+      )}
+
+      {!carregando && tarefas.length > 0 && grupos.length === 0 && (
+        <p className="cartao text-center text-slate-600">Nenhuma tarefa para você hoje.</p>
       )}
 
       {!carregando && tarefas.length === 0 && (
@@ -241,6 +262,40 @@ export default function ListaTarefas({ perfil }: { perfil: Perfil }) {
           })}
         </section>
       ))}
+      {proximos.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">Próximos dias</h2>
+          <p className="text-xs text-slate-500">Já marcadas. Organize-se com antecedência.</p>
+          {proximos.map(([dia, lista]) => (
+            <div key={dia} className="space-y-2">
+              <p className="pt-1 text-sm font-semibold">{nomeDoDia(dia)}</p>
+              {lista.map((t) => (
+                <div key={t.id} className="cartao border-l-4 border-l-slate-300">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{t.titulo}</p>
+                      <p className="text-sm text-slate-600">
+                        {[t.residente?.nome, t.residente?.quarto && `Quarto ${t.residente.quarto}`, t.local]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                      {t.instrucoes && <p className="mt-1 text-xs text-slate-500">{t.instrucoes}</p>}
+                    </div>
+                    <span className="shrink-0 font-bold tabular-nums">{horaLocal(t.prazo)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </section>
+      )}
     </main>
   );
+}
+
+function nomeDoDia(dia: string): string {
+  const d = new Date(`${dia}T12:00:00-03:00`);
+  const amanha = diaLocal(new Date(Date.now() + 24 * 60 * 60_000));
+  const texto = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit" }).format(d);
+  return dia === amanha ? `Amanhã, ${texto}` : texto.charAt(0).toUpperCase() + texto.slice(1);
 }

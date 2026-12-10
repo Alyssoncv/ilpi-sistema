@@ -38,7 +38,7 @@ export default async function Visitas({
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(sp.dia ?? "") ? sp.dia! : diaLocal(new Date());
   const { inicio, fim } = limitesDoDia(dia);
   const sb = await supabaseServidor();
-  const [cfg, { data: vis }, { data: residentes }] = await Promise.all([
+  const [cfg, { data: vis }, { data: residentes }, { data: areas }, { data: equipe }] = await Promise.all([
     lerConfig(),
     sb
       .from("visitas")
@@ -47,7 +47,12 @@ export default async function Visitas({
       .lt("inicio", fim)
       .order("inicio"),
     sb.from("residentes").select("id, nome, quarto").eq("ativo", true).order("nome"),
+    sb.from("areas").select("id, nome").eq("ativa", true).order("nome"),
+    sb.from("perfis").select("id, nome, papel").eq("ativo", true).neq("papel", "admin").order("nome"),
   ]);
+  const areaPadrao = (areas ?? []).find((a) => a.id === cfg.area_preparo_visita_id)?.nome;
+  const supervisores = (equipe ?? []).filter((p) => p.papel === "supervisor");
+  const cuidadores = (equipe ?? []).filter((p) => p.papel !== "supervisor");
   const visitas = (vis ?? []) as Visita[];
   const horarios = horariosDoDia(cfg, dia, visitas);
   const voltar = `/visitas?dia=${dia}`;
@@ -164,6 +169,40 @@ export default async function Visitas({
             <label className="sm:col-span-2">
               <span className="rotulo">Observações</span>
               <input name="observacoes" className="campo" />
+            </label>
+            <label className="sm:col-span-2">
+              <span className="rotulo">Quem prepara o residente (tarefa 15 min antes, com alerta no celular)</span>
+              <select name="preparo" className="campo" defaultValue="padrao">
+                <option value="padrao">{areaPadrao ? `Padrão: grupo ${areaPadrao}` : "Padrão das configurações"}</option>
+                {(areas ?? []).length > 0 && (
+                  <optgroup label="Grupo / área">
+                    {(areas ?? []).map((a) => (
+                      <option key={a.id} value={`area:${a.id}`}>
+                        {a.nome}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {supervisores.length > 0 && (
+                  <optgroup label="Supervisor">
+                    {supervisores.map((p) => (
+                      <option key={p.id} value={`pessoa:${p.id}`}>
+                        {p.nome}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {cuidadores.length > 0 && (
+                  <optgroup label="Cuidador específico">
+                    {cuidadores.map((p) => (
+                      <option key={p.id} value={`pessoa:${p.id}`}>
+                        {p.nome}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <option value="nenhum">Não criar tarefa de preparo</option>
+              </select>
             </label>
             <label className="flex items-center gap-2 sm:col-span-2">
               <input type="checkbox" name="forcar" className="h-5 w-5" />

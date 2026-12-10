@@ -18,6 +18,7 @@ export interface Modelo {
   tolerancia_min: number;
   exige_foto: string;
   ativo: boolean;
+  alertar?: boolean;
 }
 
 interface Opcao {
@@ -168,6 +169,10 @@ export default function FormModelo({
             </option>
           ))}
         </select>
+      </label>
+      <label className="flex items-center gap-2 sm:col-span-2">
+        <input type="checkbox" name="alertar" defaultChecked={m?.alertar ?? false} className="h-5 w-5" />
+        <span>Enviar alerta no celular no horário da tarefa</span>
       </label>
       {m ? (
         <label className="flex items-center gap-2 sm:col-span-2">

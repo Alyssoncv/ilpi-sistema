@@ -37,7 +37,13 @@ export async function agendarVisita(f: FormData) {
     voltar(destino, "erro", `Esse horário já tem ${cfg.visita_max_simultaneas} visita(s). Marque "Agendar mesmo assim" para confirmar.`);
   }
 
+  const preparo = texto(f, "preparo") || "padrao";
+  const uuid = /^[0-9a-f-]{36}$/;
+  const [tipoPreparo, idPreparo = ""] = preparo.split(":");
   const { error } = await sb.from("visitas").insert({
+    preparo_criar: preparo !== "nenhum",
+    preparo_area_id: tipoPreparo === "area" && uuid.test(idPreparo) ? idPreparo : null,
+    preparo_responsavel_id: tipoPreparo === "pessoa" && uuid.test(idPreparo) ? idPreparo : null,
     residente_id: texto(f, "residente_id"),
     visitante_nome: texto(f, "visitante_nome"),
     parentesco: opcional(f, "parentesco"),

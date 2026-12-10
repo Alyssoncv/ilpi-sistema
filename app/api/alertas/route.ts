@@ -1,0 +1,59 @@
+import * as webpush from "web-push";
+import { timingSafeEqual } from "node:crypto";
+import { supabaseAdmin } from "@/lib/supabase/server";
+import { horaLocal } from "@/lib/tarefas";
+import { chavesVapid } from "@/lib/vapid";
+
+export const dynamic = "force-dynamic";
+
+function autorizado(req: Request): boolean {
+  const esperado = process.env.CHAVE_ALERTAS ?? "";
+  const recebido = req.headers.get("x-chave-alertas") ?? "";
+  if (!esperado || recebido.length !== esperado.length) return false;
+  return timingSafeEqual(Buffer.from(recebido), Buffer.from(esperado));
+}
+
+/**
+ * Chamado a cada minuto pelo agendador do Supabase. Envia notificação para quem
+ * precisa fazer uma tarefa com alerta cujo horário chegou.
+ */
+export async function POST(req: Request) {
+  if (!autorizado(req)) return Response.json({ erro: "não autorizado" }, { status: 401 });
+  const chaves = chavesVapid();
+  if (!chaves) return Response.json({ erro: "CHAVE_ALERTAS não configurada" }, { status: 503 });
+  const site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  webpush.setVapidDetails(site ? `https://${site}` : "mailto:alertas@ilpi.invalid", chaves.publica, chaves.privada);
+
+  const sb = supabaseAdmin();
+  const { data: pendentes, error } = await sb.rpc("alertas_pendentes");
+  if (error) return Response.json({ erro: error.message }, { status: 500 });
+  const lista = (pendentes ?? []) as { tarefa_id: string; titulo: string; instrucoes: string | null; prazo: string; perfil_id: string }[];
+  if (!lista.length) return Response.json({ tarefas: 0, enviados: 0 });
+
+  const perfis = [...new Set(lista.map((p) => p.perfil_id))];
+  const { data: inscricoes } = await sb.from("push_inscricoes").select("id, perfil_id, endpoint, p256dh, auth").in("perfil_id", perfis);
+
+  let enviados = 0;
+  const vencidas: string[] = [];
+  for (const item of lista) {
+    const corpo = JSON.stringify({
+      titulo: item.titulo,
+      corpo: `Até ${horaLocal(item.prazo)}. ${item.instrucoes ?? ""}`.trim(),
+      url: `/tarefas?t=${item.tarefa_id}`,
+      tag: item.tarefa_id,
+    });
+    for (const i of (inscricoes ?? []).filter((x) => x.perfil_id === item.perfil_id)) {
+      try {
+        await webpush.sendNotification({ endpoint: i.endpoint, keys: { p256dh: i.p256dh, auth: i.auth } }, corpo, { TTL: 900 });
+        enviados++;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) vencidas.push(i.id); // celular desinstalou ou bloqueou
+      }
+    }
+  }
+  if (vencidas.length) await sb.from("push_inscricoes").delete().in("id", vencidas);
+  const tarefas = [...new Set(lista.map((p) => p.tarefa_id))];
+  await sb.from("tarefas").update({ alerta_enviado_em: new Date().toISOString() }).in("id", tarefas);
+  return Response.json({ tarefas: tarefas.length, enviados });
+}

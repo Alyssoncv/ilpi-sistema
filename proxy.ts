@@ -51,6 +51,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Ignora arquivos estáticos, o service worker e o manifest.
-  matcher: ["/((?!_next/static|_next/image|sw.js|manifest.webmanifest|icon.*|favicon.ico).*)"],
+  // Ignora arquivos estáticos, o service worker, o manifest e a rota de alertas (protegida por chave própria).
+  matcher: ["/((?!_next/static|_next/image|sw.js|manifest.webmanifest|icon.*|favicon.ico|api/alertas).*)"],
 };

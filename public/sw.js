@@ -1,6 +1,6 @@
 // Service worker: guarda o app no celular para abrir mesmo sem internet.
 // Os dados (tarefas e registros) ficam no IndexedDB, controlados pelo próprio app.
-const VERSAO = "ilpi-v1";
+const VERSAO = "ilpi-v2";
 const ESTATICOS = `${VERSAO}-estaticos`;
 const PAGINAS = `${VERSAO}-paginas`;
 
@@ -54,4 +54,42 @@ self.addEventListener("fetch", (e) => {
         .catch(async () => (await caches.match(url.pathname)) || (await caches.match("/offline"))),
     );
   }
+});
+
+// Alertas no celular: o servidor manda a tarefa e o horário.
+self.addEventListener("push", (e) => {
+  let dados = {};
+  try {
+    dados = e.data ? e.data.json() : {};
+  } catch {
+    dados = { titulo: "ILPI", corpo: e.data ? e.data.text() : "" };
+  }
+  e.waitUntil(
+    self.registration.showNotification(dados.titulo || "Tarefa", {
+      body: dados.corpo || "",
+      icon: "/icon.svg",
+      badge: "/icon.svg",
+      tag: dados.tag,
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [200, 100, 200],
+      data: { url: dados.url || "/tarefas" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const destino = new URL((e.notification.data && e.notification.data.url) || "/tarefas", self.location.origin).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((abertas) => {
+      for (const c of abertas) {
+        if (new URL(c.url).origin === self.location.origin && "focus" in c) {
+          c.navigate(destino).catch(() => {});
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(destino);
+    }),
+  );
 });

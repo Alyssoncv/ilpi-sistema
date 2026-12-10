@@ -20,8 +20,8 @@ begin
   if (select count(*) from public.tarefas where visita_id = '50000000-0000-0000-0000-000000000001') <> 1 then
     raise exception 'visita deveria gerar 1 tarefa de preparo';
   end if;
-  if (select prazo from public.tarefas where visita_id = '50000000-0000-0000-0000-000000000001') <> '2026-12-12 17:30+00' then
-    raise exception 'preparo da visita deveria ser 30 min antes';
+  if (select prazo from public.tarefas where visita_id = '50000000-0000-0000-0000-000000000001') <> '2026-12-12 17:45+00' then
+    raise exception 'preparo da visita deveria ser 15 min antes';
   end if;
   if (select count(*) from public.tarefas where consulta_id = '60000000-0000-0000-0000-000000000001') <> 2 then
     raise exception 'consulta com preparo deveria gerar 2 tarefas';
@@ -37,7 +37,7 @@ update public.visitas set inicio = '2026-12-12 20:00+00', fim = '2026-12-12 21:0
   where id = '50000000-0000-0000-0000-000000000001';
 do $$
 begin
-  if (select prazo from public.tarefas where visita_id = '50000000-0000-0000-0000-000000000001') <> '2026-12-12 19:30+00' then
+  if (select prazo from public.tarefas where visita_id = '50000000-0000-0000-0000-000000000001') <> '2026-12-12 19:45+00' then
     raise exception 'remarcação não atualizou a tarefa';
   end if;
 end $$;

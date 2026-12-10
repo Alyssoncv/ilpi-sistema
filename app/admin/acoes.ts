@@ -124,6 +124,7 @@ export async function salvarResidente(f: FormData) {
     autoriza_foto: f.get("autoriza_foto") === "on",
     observacoes: opcional(f, "observacoes"),
     ativo: id ? f.get("ativo") === "on" : true,
+    alertar: f.get("alertar") === "on",
   };
   if (!dados.nome) voltarCom(id ? `/admin/residentes/${id}` : "/admin/residentes", "erro", "Informe o nome.");
   const sb = await supabaseServidor();
