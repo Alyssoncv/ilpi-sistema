@@ -69,12 +69,24 @@ begin
   end;
 end $$;
 
+-- 3c. Braden: risco precisa bater com os pontos (menor = mais risco).
+insert into public.avaliacoes_braden (residente_id, motivo, pontos, risco) values ('20000000-0000-0000-0000-000000000001', 'admissao', 12, 'alto');
+do $$
+begin
+  begin
+    insert into public.avaliacoes_braden (residente_id, pontos, risco) values ('20000000-0000-0000-0000-000000000001', 20, 'alto');
+    raise exception 'Braden aceitou risco errado';
+  exception when check_violation then null;
+  end;
+end $$;
+
 -- 4. Cuidadora lê a avaliação (prontuário), mas não a ficha.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f2', false);
 do $$
 begin
   if (select count(*) from public.avaliacoes_dependencia) <> 2 then raise exception 'cuidadora não vê avaliação'; end if;
   if (select count(*) from public.avaliacoes_morse) <> 1 then raise exception 'cuidadora não vê Morse'; end if;
+  if (select count(*) from public.avaliacoes_braden) <> 1 then raise exception 'cuidadora não vê Braden'; end if;
   begin
     insert into public.avaliacoes_morse (residente_id, pontos, risco) values ('20000000-0000-0000-0000-000000000001', 0, 'baixo');
     raise exception 'cuidadora registrou Morse';

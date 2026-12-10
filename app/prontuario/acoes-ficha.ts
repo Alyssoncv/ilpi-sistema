@@ -7,6 +7,7 @@ import { supabaseServidor } from "@/lib/supabase/server";
 import { ADMINISTRA, AUXILIO, ESTADO_CIVIL, lerAnamnese, lerAtividades, PAGA_POR, RENDA } from "@/lib/admissao";
 import { ABVDS, sugerirGrau } from "@/lib/dependencia";
 import { calcularMorse, ITENS_MORSE, MOTIVOS_MORSE, NOMES_RISCO } from "@/lib/morse";
+import { calcularBraden, ITENS_BRADEN, MOTIVOS_BRADEN, NOMES_RISCO_BRADEN } from "@/lib/braden";
 
 function voltar(caminho: string, tipo: "aviso" | "erro", msg: string): never {
   redirect(`${caminho}${caminho.includes("?") ? "&" : "?"}${tipo}=${encodeURIComponent(msg)}`);
@@ -189,4 +190,32 @@ export async function salvarMorse(f: FormData) {
   revalidatePath(destino);
   revalidatePath(`/prontuario/${id}`);
   voltar(destino, "aviso", `Morse salva: ${r.pontos} pontos, ${NOMES_RISCO[r.risco].toLowerCase()}.`);
+}
+
+export async function salvarBraden(f: FormData) {
+  const eu = await exigirFicha();
+  const id = String(f.get("residente_id") ?? "");
+  if (!ID.test(id)) redirect("/prontuario");
+  const destino = `/prontuario/${id}/braden`;
+  const respostas: Record<string, number> = {};
+  for (const i of ITENS_BRADEN) respostas[i.id] = Number(f.get(`b_${i.id}`) ?? NaN);
+  const r = calcularBraden(respostas);
+  if (!r) voltar(`${destino}?nova=1`, "erro", "Responda os 6 itens.");
+  const motivo = String(f.get("motivo") ?? "");
+  const dataAval = String(f.get("avaliado_em") ?? "");
+  const sb = await supabaseServidor();
+  const { error } = await sb.from("avaliacoes_braden").insert({
+    residente_id: id,
+    avaliado_em: /^\d{4}-\d{2}-\d{2}$/.test(dataAval) ? dataAval : undefined,
+    motivo: MOTIVOS_BRADEN.some(([m]) => m === motivo) ? motivo : "rotina",
+    respostas,
+    pontos: r.pontos,
+    risco: r.risco,
+    observacao: String(f.get("observacao") ?? "").trim() || null,
+    registrado_por: eu.id,
+  });
+  if (error) voltar(destino, "erro", error.message);
+  revalidatePath(destino);
+  revalidatePath(`/prontuario/${id}`);
+  voltar(destino, "aviso", `Braden salva: ${r.pontos} pontos, ${NOMES_RISCO_BRADEN[r.risco].toLowerCase()}.`);
 }
